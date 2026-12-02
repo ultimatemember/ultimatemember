@@ -42,7 +42,9 @@ function um_post_is_predefined_page( $post_id ) {
 }
 
 /**
- * @param string $slug
+ * Retrieves predefined page ID by a given slug.
+ *
+ * @param string $slug The page slug.
  *
  * @return false|int
  */
@@ -52,7 +54,10 @@ function um_get_predefined_page_id( $slug ) {
 	}
 
 	$option_key = UM()->options()->get_predefined_page_option_key( $slug );
-	return apply_filters( 'um_get_predefined_page_id', UM()->options()->get( $option_key ), $slug );
+	$option_val = UM()->options()->get( $option_key );
+	$page_id    = empty( $option_val) ? false : (int) $option_val;
+
+	return apply_filters( 'um_get_predefined_page_id', $page_id, $slug );
 }
 
 /**
