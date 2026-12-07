@@ -937,9 +937,9 @@ if ( ! class_exists( 'UM_Functions' ) ) {
 				$secure = is_ssl();
 			}
 
-			$levels = ob_get_level();
-			for ( $i = 0; $i < $levels; $i++ ) {
-				@ob_end_clean(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- flush all buffers
+			// Don't discard output buffers here: they can belong to page cache or minify plugins.
+			if ( headers_sent() ) {
+				return;
 			}
 
 			nocache_headers();
