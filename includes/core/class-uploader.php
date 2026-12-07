@@ -1080,14 +1080,14 @@ if ( ! class_exists( 'um\core\Uploader' ) ) {
 		 * run when uploaded files are from custom fields
 		 * move them to the users' folder after form submitted
 		 *
-		 * @deprecacted 2.15.0 Using WordPress native $wp_filesystem->move() instead.
+		 * @deprecacted 2.15.0 Using `WP_Filesystem_Direct::move()` via `UM()->common()->filesystem()::get_wp_filesystem()` instead.
 		 *
 		 * @param int   $user_id
 		 * @param array $files
 		 * @param bool  $move_only
 		 */
 		public function move_temporary_files( $user_id, $files, $move_only = false ) {
-			_deprecated_function( __METHOD__, '2.15.0', '$wp_filesystem->move()' );
+			_deprecated_function( __METHOD__, '2.15.0', 'UM()->common()->filesystem()::get_wp_filesystem()->move()' );
 
 			$new_files = array();
 			$old_files = array();

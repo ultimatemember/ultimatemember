@@ -740,14 +740,12 @@ add_action( 'um_main_register_fields', 'um_add_register_fields', 100 );
  * @param $form_data
  */
 function um_registration_save_files( $user_id, $args, $form_data ) {
-	global $wp_filesystem;
-
 	if ( empty( $args['submitted'] ) ) {
 		// It's only frontend case.
 		return;
 	}
 
-	UM()->common()->filesystem()::maybe_init_wp_filesystem();
+	$filesystem = UM()->common()->filesystem()::get_wp_filesystem();
 
 	$user_basedir = UM()->common()->filesystem()->get_user_uploads_dir( $user_id );
 
@@ -788,7 +786,7 @@ function um_registration_save_files( $user_id, $args, $form_data ) {
 			}
 
 			$new_filepath  = wp_normalize_path( $user_basedir . DIRECTORY_SEPARATOR . $filename );
-			$moving_result = $wp_filesystem->move( $filepath, $new_filepath );
+			$moving_result = $filesystem->move( $filepath, $new_filepath );
 			if ( ! $moving_result ) {
 				continue;
 			}

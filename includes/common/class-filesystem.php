@@ -2,6 +2,7 @@
 namespace um\common;
 
 use WP_Filesystem_Base;
+use WP_Filesystem_Direct;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -76,7 +77,10 @@ class Filesystem {
 		}
 
 		$upload_dir = wp_upload_dir();
-		if ( ! empty( $uploads['error'] ) ) {
+		if ( ! empty( $upload_dir['error'] ) ) {
+			if ( is_multisite() ) {
+				restore_current_blog();
+			}
 			return;
 		}
 
@@ -196,7 +200,10 @@ class Filesystem {
 		}
 
 		$upload_dir = wp_upload_dir();
-		if ( ! empty( $uploads['error'] ) ) {
+		if ( ! empty( $upload_dir['error'] ) ) {
+			if ( is_multisite() ) {
+				restore_current_blog();
+			}
 			return;
 		}
 
@@ -266,12 +273,8 @@ class Filesystem {
 	 * @return bool
 	 */
 	public static function maybe_create_dir( $dir ) {
-		global $wp_filesystem;
-
-		self::maybe_init_wp_filesystem();
-
 		$dir = wp_normalize_path( $dir );
-		if ( $wp_filesystem->is_dir( $dir ) ) {
+		if ( self::get_wp_filesystem()->is_dir( $dir ) ) {
 			return true;
 		}
 
@@ -604,23 +607,74 @@ class Filesystem {
 	}
 
 	/**
+	 * Get the WordPress Filesystem instance for Ultimate Member file operations.
+	 *
+	 * Ultimate Member works only inside the uploads directory, where PHP already writes files directly
+	 * (`wp_handle_upload()`, image editors and `wp_mkdir_p()` don't use the FTP/SSH transports). So the
+	 * `WP_Filesystem_Direct` class is always used here, regardless of the `FS_METHOD` and the site's
+	 * `get_filesystem_method()` result. Using FTPext/SSH2 for front-end requests would require
+	 * credentials (`request_filesystem_credentials()` prints the credentials form) and FTP-relative paths,
+	 * which leads to broken uploads and fatal errors on hosts where the filesystem method is not "direct".
+	 *
+	 * The global `$filesystem` is reused only if it is already a direct instance, and it's never replaced,
+	 * so the core and other plugins keep their own filesystem method.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @return WP_Filesystem_Direct
+	 */
+	public static function get_wp_filesystem() {
+		static $filesystem = null;
+
+		if ( null !== $filesystem ) {
+			return $filesystem;
+		}
+
+		global $wp_filesystem;
+		if ( $wp_filesystem instanceof WP_Filesystem_Direct ) {
+			$filesystem = $wp_filesystem;
+			return $filesystem;
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
+		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
+
+		// Same defaults as in `WP_Filesystem()`. Required by `WP_Filesystem_Direct::put_contents()`, `copy()` and `mkdir()`.
+		if ( ! defined( 'FS_CHMOD_DIR' ) ) {
+			define( 'FS_CHMOD_DIR', ( fileperms( ABSPATH ) & 0777 | 0755 ) );
+		}
+		if ( ! defined( 'FS_CHMOD_FILE' ) ) {
+			define( 'FS_CHMOD_FILE', ( fileperms( ABSPATH . 'index.php' ) & 0777 | 0644 ) );
+		}
+
+		// @todo Add a filter (e.g. `um_wp_filesystem`) to allow replacing the filesystem instance for custom storages, if requested.
+		$filesystem = new WP_Filesystem_Direct( null );
+		return $filesystem;
+	}
+
+	/**
 	 * Probably define global $wp_filesystem.
 	 *
+	 * The global is initialized only when the site's filesystem method is "direct". Otherwise, it is left
+	 * untouched to avoid printing the FTP/SSH credentials form on the front end.
+	 *
 	 * @since 2.10.2
+	 * @deprecated 2.15.0 Use `UM()->common()->filesystem()::get_wp_filesystem()` instead.
 	 *
 	 * @return void
 	 */
 	public static function maybe_init_wp_filesystem() {
 		global $wp_filesystem;
 
-		// If you need to fix this issue on the localhost
-		// https://stackoverflow.com/questions/30688431/wordpress-needs-the-ftp-credentials-to-update-plugins
-		// Please add define('FS_METHOD', 'direct'); to avoid question about FTP.
-		if ( ! $wp_filesystem instanceof WP_Filesystem_Base ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( $wp_filesystem instanceof WP_Filesystem_Base ) {
+			return;
+		}
 
-			$credentials = request_filesystem_credentials( site_url() );
-			WP_Filesystem( $credentials );
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+
+		if ( 'direct' === get_filesystem_method() ) {
+			WP_Filesystem();
 		}
 	}
 
@@ -632,17 +686,15 @@ class Filesystem {
 	 * @since 2.8.7
 	 */
 	public function clear_temp_dir( $blog_id = null ) {
-		global $wp_filesystem;
-
 		$temp_path = $this->get_tempdir( $blog_id );
 		if ( empty( $temp_path ) ) {
 			return;
 		}
 		$temp_path .= DIRECTORY_SEPARATOR;
 
-		self::maybe_init_wp_filesystem();
+		$filesystem = self::get_wp_filesystem();
 
-		$dirlist = $wp_filesystem->dirlist( $temp_path );
+		$dirlist = $filesystem->dirlist( $temp_path );
 		$dirlist = $dirlist ? $dirlist : array();
 		if ( empty( $dirlist ) ) {
 			return;
@@ -656,8 +708,8 @@ class Filesystem {
 			$filepath = wp_normalize_path( $temp_path . $file );
 
 			// Remove temp file if it is older than the max age and is not the current file
-			if ( $wp_filesystem->mtime( $filepath ) < time() - self::files_age() ) {
-				$wp_filesystem->delete( $filepath );
+			if ( $filesystem->mtime( $filepath ) < time() - self::files_age() ) {
+				$filesystem->delete( $filepath );
 			}
 		}
 	}
@@ -672,15 +724,13 @@ class Filesystem {
 	 * @since 2.10.2
 	 */
 	public static function remove_dir( $dir ) {
-		global $wp_filesystem;
+		$filesystem = self::get_wp_filesystem();
 
-		self::maybe_init_wp_filesystem();
-
-		if ( ! $wp_filesystem->is_dir( $dir ) ) {
+		if ( ! $filesystem->is_dir( $dir ) ) {
 			return false;
 		}
 
-		return $wp_filesystem->delete( $dir, true );
+		return $filesystem->delete( $dir, true );
 	}
 
 	/**
@@ -691,15 +741,13 @@ class Filesystem {
 	 * @return bool
 	 */
 	public static function remove_file( $path ) {
-		global $wp_filesystem;
+		$filesystem = self::get_wp_filesystem();
 
-		self::maybe_init_wp_filesystem();
-
-		if ( ! $wp_filesystem->is_file( $path ) ) {
+		if ( ! $filesystem->is_file( $path ) ) {
 			return false;
 		}
 
-		return $wp_filesystem->delete( $path );
+		return $filesystem->delete( $path );
 	}
 
 	/**
@@ -732,8 +780,6 @@ class Filesystem {
 	 * @return bool|string
 	 */
 	public function get_file_by_hash( $file_hash ) {
-		global $wp_filesystem;
-
 		$file_path = null;
 
 		$temp_dir = $this->get_user_temp_dir();
@@ -743,9 +789,9 @@ class Filesystem {
 		}
 		$temp_dir .= DIRECTORY_SEPARATOR;
 
-		self::maybe_init_wp_filesystem();
+		$filesystem = self::get_wp_filesystem();
 
-		$dirlist = $wp_filesystem->dirlist( $temp_dir );
+		$dirlist = $filesystem->dirlist( $temp_dir );
 		$dirlist = $dirlist ? $dirlist : array();
 		if ( empty( $dirlist ) ) {
 			return false;
@@ -815,7 +861,12 @@ class Filesystem {
 			return '';
 		}
 
-		$user_dir = $this->get_basedir() . DIRECTORY_SEPARATOR . $user_id;
+		$basedir = $this->get_basedir();
+		if ( empty( $basedir ) ) {
+			return '';
+		}
+
+		$user_dir = $basedir . DIRECTORY_SEPARATOR . $user_id;
 		/**
 		 * Filters the user uploads directory.
 		 *
@@ -847,7 +898,12 @@ class Filesystem {
 			return '';
 		}
 
-		$url = $this->get_baseurl() . '/' . $user_id;
+		$baseurl = $this->get_baseurl();
+		if ( empty( $baseurl ) ) {
+			return '';
+		}
+
+		$url = $baseurl . '/' . $user_id;
 		/**
 		 * Filters the user uploads URL.
 		 *
