@@ -77,7 +77,10 @@ class Filesystem {
 		}
 
 		$upload_dir = wp_upload_dir();
-		if ( ! empty( $uploads['error'] ) ) {
+		if ( ! empty( $upload_dir['error'] ) ) {
+			if ( is_multisite() ) {
+				restore_current_blog();
+			}
 			return;
 		}
 
@@ -197,7 +200,10 @@ class Filesystem {
 		}
 
 		$upload_dir = wp_upload_dir();
-		if ( ! empty( $uploads['error'] ) ) {
+		if ( ! empty( $upload_dir['error'] ) ) {
+			if ( is_multisite() ) {
+				restore_current_blog();
+			}
 			return;
 		}
 
@@ -642,6 +648,7 @@ class Filesystem {
 			define( 'FS_CHMOD_FILE', ( fileperms( ABSPATH . 'index.php' ) & 0777 | 0644 ) );
 		}
 
+		// @todo Add a filter (e.g. `um_wp_filesystem`) to allow replacing the filesystem instance for custom storages, if requested.
 		$filesystem = new WP_Filesystem_Direct( null );
 		return $filesystem;
 	}
@@ -854,7 +861,12 @@ class Filesystem {
 			return '';
 		}
 
-		$user_dir = $this->get_basedir() . DIRECTORY_SEPARATOR . $user_id;
+		$basedir = $this->get_basedir();
+		if ( empty( $basedir ) ) {
+			return '';
+		}
+
+		$user_dir = $basedir . DIRECTORY_SEPARATOR . $user_id;
 		/**
 		 * Filters the user uploads directory.
 		 *
@@ -886,7 +898,12 @@ class Filesystem {
 			return '';
 		}
 
-		$url = $this->get_baseurl() . '/' . $user_id;
+		$baseurl = $this->get_baseurl();
+		if ( empty( $baseurl ) ) {
+			return '';
+		}
+
+		$url = $baseurl . '/' . $user_id;
 		/**
 		 * Filters the user uploads URL.
 		 *
