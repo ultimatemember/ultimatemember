@@ -163,7 +163,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 		 * @throws RandomException
 		 */
 		public function temp_files_routing() {
-			global $wp_filesystem, $wp_query;
+			global $wp_query;
 
 			if ( 'temp-download' !== get_query_var( 'um_action' ) ) {
 				return;
@@ -212,7 +212,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				UM()->common()->guest()::set_download_attempts();
 			}
 
-			UM()->common()->filesystem()::maybe_init_wp_filesystem();
+			$filesystem = UM()->common()->filesystem()::get_wp_filesystem();
 
 			$pathinfo     = pathinfo( $file_path );
 			$size         = filesize( $file_path );
@@ -233,7 +233,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				@ob_end_clean(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- flush all buffers
 			}
 
-			$content = $wp_filesystem->get_contents( $file_path );
+			$content = $filesystem->get_contents( $file_path );
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- temp file content.
 			echo $content;
 			exit;
@@ -356,9 +356,9 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 		 * @param $field_value
 		 */
 		private function image_download( $user_id, $field_key, $field_value ) {
-			global $wp_filesystem, $wp_query;
+			global $wp_query;
 
-			UM()->common()->filesystem()::maybe_init_wp_filesystem();
+			$filesystem = UM()->common()->filesystem()::get_wp_filesystem();
 
 			$file_path = wp_normalize_path( UM()->common()->filesystem()->get_user_uploads_dir( $user_id ) . DIRECTORY_SEPARATOR . $field_value );
 
@@ -392,7 +392,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				@ob_end_clean(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- flush all buffers
 			}
 
-			$content = $wp_filesystem->get_contents( $file_path );
+			$content = $filesystem->get_contents( $file_path );
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- image file content.
 			echo $content;
 			exit;
@@ -404,9 +404,9 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 		 * @param $field_value
 		 */
 		private function file_download( $user_id, $field_key, $field_value ) {
-			global $wp_filesystem, $wp_query;
+			global $wp_query;
 
-			UM()->common()->filesystem()::maybe_init_wp_filesystem();
+			$filesystem = UM()->common()->filesystem()::get_wp_filesystem();
 
 			$file_path = wp_normalize_path( UM()->common()->filesystem()->get_user_uploads_dir( $user_id ) . DIRECTORY_SEPARATOR . $field_value );
 			// Validate traversal file
@@ -437,7 +437,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				@ob_end_clean(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- flush all buffers
 			}
 
-			$content = $wp_filesystem->get_contents( $file_path );
+			$content = $filesystem->get_contents( $file_path );
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- file content.
 			echo $content;
 			exit;
@@ -527,8 +527,6 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 		 * Resize image AJAX handler
 		 */
 		public function crop_image() {
-			global $wp_filesystem;
-
 			if ( empty( $_REQUEST['field_id'] ) ) {
 				wp_send_json_error( __( 'Invalid field ID', 'ultimate-member' ) );
 			}
@@ -705,7 +703,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				$filename  = $field_id . '.' . $file_type['ext'];
 
 				$new_filepath  = wp_normalize_path( $user_basedir . DIRECTORY_SEPARATOR . $filename );
-				$moving_result = $wp_filesystem->move( $file_path, $new_filepath, true );
+				$moving_result = UM()->common()->filesystem()::get_wp_filesystem()->move( $file_path, $new_filepath, true );
 				if ( ! $moving_result ) {
 					// translators: %s is a field key.
 					wp_send_json_error( sprintf( __( 'Unable to move `%s` file.', 'ultimate-member' ), $field_id ) );

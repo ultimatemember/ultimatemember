@@ -200,8 +200,6 @@ add_action( 'um_profile_content_main', 'um_profile_content_main', 10, 2 );
  * @param array $form_data
  */
 function um_user_edit_profile( $args, $form_data ) {
-	global $wp_filesystem;
-
 	$to_update = null;
 
 	$user_id = null;
@@ -411,7 +409,7 @@ function um_user_edit_profile( $args, $form_data ) {
 							}
 
 							$new_filepath  = wp_normalize_path( $user_basedir . DIRECTORY_SEPARATOR . $filename );
-							$moving_result = $wp_filesystem->move( $filepath, $new_filepath, true );
+							$moving_result = UM()->common()->filesystem()::get_wp_filesystem()->move( $filepath, $new_filepath, true );
 
 							if ( $moving_result ) {
 								if ( 'profile_photo' === $key ) {
