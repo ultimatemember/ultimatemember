@@ -393,25 +393,17 @@ if ( ! class_exists( 'UM' ) ) {
 				return;
 			}
 
-			// Avoid parallel runs right after update when many requests come at the same time.
-			// `add_option()` returns false if the lock already exists. The lock expires after 1 minute.
-			$lock = get_option( 'um_version_upgrade_lock' );
-			if ( false !== $lock && absint( $lock ) > time() - MINUTE_IN_SECONDS ) {
+			// Avoid parallel runs right after update when many requests come at the same time. The lock expires after 1 minute.
+			if ( false !== get_transient( 'um_version_upgrade_lock' ) ) {
 				return;
 			}
-			if ( false === $lock ) {
-				if ( ! add_option( 'um_version_upgrade_lock', time(), '', false ) ) {
-					return;
-				}
-			} else {
-				update_option( 'um_version_upgrade_lock', time(), false );
-			}
+			set_transient( 'um_version_upgrade_lock', 1, MINUTE_IN_SECONDS );
 
 			$this->setup()->create_db();
 			$this->rewrite()->reset_rules();
 
 			update_option( 'um_version', UM_VERSION );
-			delete_option( 'um_version_upgrade_lock' );
+			delete_transient( 'um_version_upgrade_lock' );
 
 			/**
 			 * Fires once after Ultimate Member detected the plugin version change and synced DB tables.
