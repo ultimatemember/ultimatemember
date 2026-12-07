@@ -232,7 +232,7 @@ if ( ! class_exists( 'um\core\Password' ) ) {
 
 					if ( isset( $_GET['hash'] ) && isset( $_GET['login'] ) ) {
 						$value = sprintf( '%s:%s', wp_unslash( $_GET['login'] ), wp_unslash( $_GET['hash'] ) );
-						$this->setcookie( $rp_cookie, $value );
+						UM()::setcookie( $rp_cookie, $value );
 						// Not `um_safe_redirect()` because password-reset page is predefined page and is situated on the same host.
 						wp_safe_redirect( remove_query_arg( array( 'hash', 'login' ) ) );
 						exit;
@@ -251,7 +251,7 @@ if ( ! class_exists( 'um\core\Password' ) ) {
 					}
 
 					if ( ! $user || is_wp_error( $user ) ) {
-						$this->setcookie( $rp_cookie, false );
+						UM()::setcookie( $rp_cookie, false );
 						if ( $user && 'expired_key' === $user->get_error_code() ) {
 							// Not `um_safe_redirect()` because password-reset page is predefined page and is situated on the same host.
 							wp_safe_redirect(
@@ -639,7 +639,7 @@ if ( ! class_exists( 'um\core\Password' ) ) {
 			}
 
 			if ( ! $user || is_wp_error( $user ) ) {
-				$this->setcookie( $rp_cookie, false );
+				UM()::setcookie( $rp_cookie, false );
 				if ( $user && 'expired_key' === $user->get_error_code() ) {
 					// Not `um_safe_redirect()` because it is predefined page and is situated on the same host.
 					wp_safe_redirect( add_query_arg( array( 'updated' => 'expiredkey' ), um_get_core_page( 'password-reset' ) ) );
@@ -666,7 +666,7 @@ if ( ! class_exists( 'um\core\Password' ) ) {
 				if ( $attempts ) {
 					update_user_meta( $user->ID, 'password_rst_attempts', 0 );
 				}
-				$this->setcookie( $rp_cookie, false );
+				UM()::setcookie( $rp_cookie, false );
 
 				$set_password_required = get_user_meta( $user->ID, 'um_set_password_required', true );
 				if ( ! empty( $set_password_required ) ) {
@@ -708,26 +708,16 @@ if ( ! class_exists( 'um\core\Password' ) ) {
 		/**
 		 * Disable page caching and set or clear cookie
 		 *
+		 * @deprecated 2.15.0 Use `UM()::setcookie()` instead.
+		 *
 		 * @param string $name
 		 * @param string $value
-		 * @param int $expire
+		 * @param int    $expire
 		 * @param string $path
 		 */
 		public function setcookie( $name, $value = '', $expire = 0, $path = '' ) {
-			if ( empty( $value ) ) {
-				$expire = time() - YEAR_IN_SECONDS;
-			}
-			if ( empty( $path ) ) {
-				list( $path ) = explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ) );
-			}
-
-			$levels = ob_get_level();
-			for ( $i = 0; $i < $levels; $i++ ) {
-				@ob_end_clean(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- flush all buffers
-			}
-
-			nocache_headers();
-			setcookie( $name, $value, $expire, $path, COOKIE_DOMAIN, is_ssl(), true );
+			_deprecated_function( __METHOD__, '2.15.0', 'UM()::setcookie()' );
+			UM()::setcookie( $name, $value, $expire, $path );
 		}
 
 		/**
