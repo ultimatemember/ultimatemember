@@ -113,6 +113,7 @@ if ( ! empty( $delete_options ) ) {
 
 	delete_option( '__ultimatemember_sitekey' );
 	delete_option( 'um_flush_rewrite_rules' );
+	delete_option( 'um_version_upgrade_lock' );
 
 	$statuses = array(
 		'approved',
