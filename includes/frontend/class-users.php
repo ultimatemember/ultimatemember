@@ -25,7 +25,7 @@ class Users {
 
 		um_fetch_user( $user_id );
 
-		if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+		if ( UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 			if ( UM()->common()->users()->can_be_approved( $user_id ) ) {
 				$actions['approve_user'] = array( 'label' => __( 'Approve Membership', 'ultimate-member' ) );
 			}

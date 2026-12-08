@@ -74,6 +74,11 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				return $value;
 			}
 
+			// Don't show the status actions that the current user can't do for this user (e.g. subsite administrators on multisite).
+			if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
+				return $value;
+			}
+
 			$row_actions = array();
 			if ( UM()->common()->users()->can_be_approved( $user_id ) ) {
 				$url = add_query_arg(
@@ -413,7 +418,7 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_approve_membership':
 					$approved_count = 0;
 					foreach ( $users as $user_id ) {
-						if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 							continue;
 						}
 						$res = UM()->common()->users()->approve( $user_id );
@@ -434,7 +439,7 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_reactivate':
 					$reactivated_count = 0;
 					foreach ( $users as $user_id ) {
-						if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 							continue;
 						}
 
@@ -456,7 +461,7 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_reject_membership':
 					$rejected_count = 0;
 					foreach ( $users as $user_id ) {
-						if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 							continue;
 						}
 
@@ -478,7 +483,7 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_deactivate':
 					$deactivated_count = 0;
 					foreach ( $users as $user_id ) {
-						if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 							continue;
 						}
 
@@ -500,7 +505,7 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_put_as_pending':
 					$pending_count = 0;
 					foreach ( $users as $user_id ) {
-						if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 							continue;
 						}
 
@@ -522,7 +527,7 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_resend_activation':
 					$email_pending_count = 0;
 					foreach ( $users as $user_id ) {
-						if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 							continue;
 						}
 

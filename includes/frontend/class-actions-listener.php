@@ -60,7 +60,7 @@ if ( ! class_exists( 'um\frontend\Actions_Listener' ) ) {
 						$this->set_action_error_and_redirect( 'expired' );
 					}
 
-					if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$this->set_action_error_and_redirect( 'edit_user' );
 					}
 
@@ -76,7 +76,7 @@ if ( ! class_exists( 'um\frontend\Actions_Listener' ) ) {
 						$this->set_action_error_and_redirect( 'expired' );
 					}
 
-					if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$this->set_action_error_and_redirect( 'edit_user' );
 					}
 
@@ -92,7 +92,7 @@ if ( ! class_exists( 'um\frontend\Actions_Listener' ) ) {
 						$this->set_action_error_and_redirect( 'expired' );
 					}
 
-					if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$this->set_action_error_and_redirect( 'edit_user' );
 					}
 
@@ -108,7 +108,7 @@ if ( ! class_exists( 'um\frontend\Actions_Listener' ) ) {
 						$this->set_action_error_and_redirect( 'expired' );
 					}
 
-					if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$this->set_action_error_and_redirect( 'edit_user' );
 					}
 
@@ -124,7 +124,7 @@ if ( ! class_exists( 'um\frontend\Actions_Listener' ) ) {
 						$this->set_action_error_and_redirect( 'expired' );
 					}
 
-					if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$this->set_action_error_and_redirect( 'edit_user' );
 					}
 
@@ -140,7 +140,7 @@ if ( ! class_exists( 'um\frontend\Actions_Listener' ) ) {
 						$this->set_action_error_and_redirect( 'expired' );
 					}
 
-					if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$this->set_action_error_and_redirect( 'edit_user' );
 					}
 
