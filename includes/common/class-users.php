@@ -73,6 +73,12 @@ class Users {
 			return $allcaps;
 		}
 
+		// Nobody can edit or delete a user with higher privileges, e.g. a shop manager with `edit_users` can't edit an administrator.
+		if ( in_array( $args[0], array( 'edit_user', 'delete_user' ), true ) && isset( $args[2] ) && self::is_more_privileged( $args[2], $args[1] ) ) {
+			$allcaps[ $caps[0] ] = false;
+			return $allcaps;
+		}
+
 		if ( user_can( $args[1], 'manage_options' ) ) {
 			return $allcaps;
 		}
@@ -322,6 +328,87 @@ class Users {
 	}
 
 	/**
+	 * Checks whether a user has higher privileges than another user.
+	 *
+	 * A user is more privileged when they are a Super Admin and the other user isn't, or when they have at least one
+	 * of the privileged capabilities (see `um_user_privileged_capabilities`) that the other user doesn't have.
+	 * It's used to prevent users with `edit_users`/`delete_users` but without administrator capabilities
+	 * (e.g. WooCommerce Shop Manager) from editing or deleting administrators, while an administrator still
+	 * can edit another administrator.
+	 *
+	 * Capabilities are read from the roles and the user's own capabilities (`WP_User::$allcaps`), without
+	 * `map_meta_cap` and `user_has_cap`, to avoid recursion from the `user_has_cap` filter.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param int $user_id      The user to check.
+	 * @param int $than_user_id The user to compare with, usually the current user.
+	 *
+	 * @return bool
+	 */
+	public static function is_more_privileged( $user_id, $than_user_id ) {
+		$user_id      = absint( $user_id );
+		$than_user_id = absint( $than_user_id );
+		if ( ! $user_id || $user_id === $than_user_id ) {
+			return false;
+		}
+
+		if ( is_multisite() && is_super_admin( $user_id ) && ! is_super_admin( $than_user_id ) ) {
+			return true;
+		}
+
+		$user      = get_userdata( $user_id );
+		$than_user = get_userdata( $than_user_id );
+		if ( ! $user || ! $than_user ) {
+			return false;
+		}
+
+		/**
+		 * Filters the capabilities that make a user more privileged than another user.
+		 *
+		 * A user who doesn't have one of these capabilities can't edit or delete a user who has it,
+		 * even with `edit_users` or `delete_users` capability.
+		 *
+		 * @param {array} $capabilities Privileged capabilities.
+		 *
+		 * @return {array} Privileged capabilities.
+		 *
+		 * @since 2.15.0
+		 * @hook um_user_privileged_capabilities
+		 *
+		 * @example <caption>Also protect users who can manage WooCommerce.</caption>
+		 * function my_um_user_privileged_capabilities( $capabilities ) {
+		 *     $capabilities[] = 'manage_woocommerce';
+		 *     return $capabilities;
+		 * }
+		 * add_filter( 'um_user_privileged_capabilities', 'my_um_user_privileged_capabilities' );
+		 */
+		$capabilities = apply_filters(
+			'um_user_privileged_capabilities',
+			array(
+				'manage_options',
+				'promote_users',
+				'create_users',
+				'edit_users',
+				'delete_users',
+				'remove_users',
+				'activate_plugins',
+				'install_plugins',
+				'edit_plugins',
+				'update_core',
+			)
+		);
+
+		foreach ( (array) $capabilities as $capability ) {
+			if ( ! empty( $user->allcaps[ $capability ] ) && empty( $than_user->allcaps[ $capability ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * @param int $user_id
 	 *
 	 * @return bool
@@ -339,6 +426,11 @@ class Users {
 
 		if ( $current_user_id === $user_id ) {
 			return (bool) UM()->roles()->um_current_user_can( 'edit', $user_id );
+		}
+
+		// A user with `edit_users` still can't edit a user with higher privileges (e.g. shop manager → administrator).
+		if ( self::is_more_privileged( $user_id, $current_user_id ) ) {
+			return false;
 		}
 
 		// Native capability; plural check is not narrowed by UM `map_caps_by_role()`.
@@ -368,6 +460,11 @@ class Users {
 
 		if ( $current_user_id === $user_id ) {
 			return (bool) UM()->roles()->um_current_user_can( 'delete', $user_id );
+		}
+
+		// A user with `delete_users` still can't delete a user with higher privileges.
+		if ( self::is_more_privileged( $user_id, $current_user_id ) ) {
+			return false;
 		}
 
 		// Native capability; plural check is not narrowed by UM `map_caps_by_role()`.
