@@ -164,7 +164,11 @@ jQuery(document).ready(function() {
 		} else {
 			d = new Date();
 
-			jQuery('.um-single-image-preview[data-key='+key+']').fadeIn().find('img').attr('src', src);
+			let $fieldPreview = jQuery('.um-single-image-preview[data-key='+key+']');
+			// The same data as after cropping above: the preview's remove (×) button deletes the file by these values.
+			$fieldPreview.fadeIn().find('img').attr('src', src).attr('data-file', file).data('file', file);
+			let deleteNonce = img_c.find('a.cancel').data('nonce');
+			$fieldPreview.find('a.cancel').attr('data-nonce', deleteNonce).data('nonce', deleteNonce);
 
 			um_remove_modal();
 
