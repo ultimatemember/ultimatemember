@@ -24,6 +24,7 @@
   - Added: JS hooks `um_new_modal_before_uploaders_init`, `um_crop_image_context`, `um-field-image-remove-confirm-text`, `um_uploader_file_row_removed`, `um_uploader_after_file_row_removed`, `um_uploader_empty_file_row_removed`.
   - Added: Cache-control headers for file and image downloads. The timestamp isn't added to the file URLs by default.
   - Updated: File uploads use `WP_Filesystem_Direct` to avoid the FTP credentials prompt and PHP fatal errors.
+  - Updated: Editing and deleting other users through Ultimate Member check the per-user `edit_user` and `delete_user` capabilities, the same as wp-admin. The role settings "Can edit other member accounts?" and "Can delete other member accounts?" apply also to roles without the `edit_users` and `delete_users` capabilities, and the per-user restrictions of other plugins are respected (e.g. WooCommerce shop managers can edit customers only). Roles added by other plugins get these settings only after their Ultimate Member role settings are saved.
   - Updated: `um_get_predefined_page_id()` returns an integer page ID or `false`.
   - Updated: Email templates buttons are `inline-block` with constrained width.
   - Updated: WordPress 7.2 compatibility. Replaced `jQuery.isNumeric()` (removed in jQuery 4.0).
@@ -43,7 +44,8 @@
   - Fixed: Subsite administrator can edit (or change status) any other network user from the whole network on multisite installations (Reported by Muni Nitish Kumar Yaddala and WPScan team). Added WordPress native capability 'edit_user' condition to check if the current user can edit the user.
   - Fixed: Subsite administrator can delete any other network user from the whole network on multisite installations (WPScan team). Added WordPress native capability 'delete_user' condition to check if the current user can delete the user.
   - Fixed: Users with the `edit_users` capability can edit more privileged users. The `edit_user` and `delete_user` capabilities are denied for the more privileged users.
-  - Fixed: Subsite administrators couldn't moderate members of their own site on multisite installations.
+  - Fixed: Subsite administrators couldn't edit and moderate members of their own site on multisite installations. They can edit and change the status of users who belong to their site only; editing other users in wp-admin stays available to Super Admins only, as in WordPress.
+  - Fixed: Unapproved profiles are visible only to users who can edit or moderate them.
   - Fixed: Super Admin checks on sites without a role and bulk actions capability checks in wp-admin > Users.
   - Fixed: Capability checks on self-edit and self-delete. The Account > Delete Account tab is displayed only when the role can delete its own account.
   - Fixed: Profile fields of private profiles are displayed in the member directory cards.
@@ -57,6 +59,7 @@
   - Fixed: `wp_upload_dir()` error check and guard for the empty Ultimate Member upload directory.
   - Fixed: Guest cookie is flushed with the root path after login.
   - Fixed: Removing an image uploaded to a field without cropping.
+  - Fixed: "Check upload protection again" returned the previous result for 2 minutes after a check.
 
 * Templates Requiring Update:
 
