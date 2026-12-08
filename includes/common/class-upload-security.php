@@ -10,14 +10,42 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Checks anonymous HTTP access without changing server access rules.
+ * Class Upload_Security
+ *
+ * Checks anonymous HTTP access to the Ultimate Member upload directory without changing server access rules.
+ *
+ * @since 2.15.0
+ *
+ * @package um\common
  */
 class Upload_Security {
-	const OPTION = 'um_upload_security_result';
-	const EVENT  = 'um_check_upload_security';
-	const LOCK   = 'um_upload_security_lock';
 
-	/** Register on frontend, admin and cron requests. */
+	/**
+	 * Option that stores the latest check result.
+	 *
+	 * @var string
+	 */
+	const OPTION = 'um_upload_security_result';
+
+	/**
+	 * Action Scheduler hook of the daily check.
+	 *
+	 * @var string
+	 */
+	const EVENT = 'um_check_upload_security';
+
+	/**
+	 * Transient that prevents overlapping checks.
+	 *
+	 * @var string
+	 */
+	const LOCK = 'um_upload_security_lock';
+
+	/**
+	 * Registers the hooks on frontend, admin and cron requests.
+	 *
+	 * @since 2.15.0
+	 */
 	public function hooks() {
 		add_action( 'init', array( $this, 'maybe_schedule' ), 20 );
 		add_action( self::EVENT, array( $this, 'run' ) );
@@ -26,7 +54,15 @@ class Upload_Security {
 		add_filter( 'um_settings_structure', array( $this, 'settings_section' ) );
 	}
 
-	/** Add actionable server instructions to Access > Other. */
+	/**
+	 * Adds the server setup instructions to Settings > Access > Other.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param array $settings Settings structure.
+	 *
+	 * @return array
+	 */
 	public function settings_section( $settings ) {
 		$settings['access']['sections']['other']['form_sections']['upload_protection'] = array(
 			'title'       => __( 'Upload protection', 'ultimate-member' ),
@@ -44,7 +80,10 @@ class Upload_Security {
 	}
 
 	/**
-	 * Check the actual target file, or its parent when creating it.
+	 * Checks whether the .htaccess file of the upload directory can be written: the file itself, or the directory
+	 * when the file doesn't exist yet.
+	 *
+	 * @since 2.15.0
 	 *
 	 * @return bool
 	 */
@@ -54,7 +93,13 @@ class Upload_Security {
 		return ! is_link( $path ) && ( file_exists( $path ) ? is_file( $path ) && wp_is_writable( $path ) : is_dir( $directory ) && wp_is_writable( $directory ) );
 	}
 
-	/** @return string Escaped instructions; no server configuration is changed here. */
+	/**
+	 * Returns the setup instructions for the current web server. No server configuration is changed here.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @return string Escaped HTML.
+	 */
 	public function setup_instructions() {
 		global $is_apache, $is_nginx;
 		$html  = esc_html__( 'Private uploads should be available only through Ultimate Member download links, where access permissions are checked. Blocking direct URLs helps prevent visitors from bypassing those checks.', 'ultimate-member' );
@@ -86,7 +131,11 @@ class Upload_Security {
 		return $html;
 	}
 
-	/** Register one daily action after Action Scheduler has initialized. */
+	/**
+	 * Schedules the daily check once Action Scheduler has initialized.
+	 *
+	 * @since 2.15.0
+	 */
 	public function maybe_schedule() {
 		// Remove the one-off WP-Cron event created by the initial implementation.
 		if ( wp_next_scheduled( self::EVENT ) ) {
@@ -110,7 +159,19 @@ class Upload_Security {
 		);
 	}
 
-	/** @return array Cached evidence shared by notices and Site Health. */
+	/**
+	 * Returns the latest check result, shared by the admin notices and Site Health.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @return array {
+	 *     @type string $state         Check state: `pending`, `blocked`, `exposed` or `unknown`.
+	 *     @type int    $checked_at    Timestamp of the last check, 0 if it hasn't run yet.
+	 *     @type string $reason        Reason code of the state.
+	 *     @type array  $probes        Results of the probe requests.
+	 *     @type bool   $htaccess_rule Whether a deny rule was found in the upload directory .htaccess (Apache only).
+	 * }
+	 */
 	public function get_result() {
 		$default = array(
 			'state'         => 'pending',
@@ -122,12 +183,24 @@ class Upload_Security {
 		return wp_parse_args( get_option( self::OPTION, array() ), $default );
 	}
 
-	/** @return string Administrator-only manual retry URL. */
+	/**
+	 * Returns the URL that runs the check manually. For administrators only.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @return string
+	 */
 	public function recheck_url() {
 		return wp_nonce_url( admin_url( 'admin-post.php?action=um_check_upload_security' ), self::EVENT );
 	}
 
-	/** @return string Administrator-only manual set htaccess rule. */
+	/**
+	 * Returns the URL that adds the deny rule to the upload directory .htaccess. For administrators only.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @return string Empty string on non-Apache servers.
+	 */
 	public function set_htaccess_url() {
 		global $is_apache;
 		if ( ! $is_apache ) {
@@ -136,7 +209,11 @@ class Upload_Security {
 		return wp_nonce_url( admin_url( 'admin-post.php?action=um_set_htaccess_rule' ), 'set_htaccess_rule' );
 	}
 
-	/** Run a bounded manual check, including when WP-Cron is disabled. */
+	/**
+	 * Handles the manual check request, which works when WP-Cron is disabled too, and redirects to Site Health.
+	 *
+	 * @since 2.15.0
+	 */
 	public function recheck() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You are not allowed to run this check.', 'ultimate-member' ), '', array( 'response' => 403 ) );
@@ -147,7 +224,12 @@ class Upload_Security {
 		exit;
 	}
 
-	/** Run a bounded manual check, including when WP-Cron is disabled. */
+	/**
+	 * Handles the request that adds the deny rule to the upload directory .htaccess (Apache only), runs the check
+	 * again and redirects to Site Health.
+	 *
+	 * @since 2.15.0
+	 */
 	public function set_htaccess_rule() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'You are not allowed to run this check.', 'ultimate-member' ), '', array( 'response' => 403 ) );
@@ -171,18 +253,22 @@ class Upload_Security {
 		}
 		delete_transient( self::LOCK );
 
-		$this->run(); // recheck direct access to the files after writing .htaccess
+		$this->run(); // Recheck direct access to the files after writing .htaccess.
 
 		wp_safe_redirect( admin_url( 'site-health.php' ) );
 		exit;
 	}
 
 	/**
-	 * Write only synthetic files; always remove them after the HTTP request.
+	 * Requests a temporary test file anonymously. Writes only synthetic files and always removes them after the
+	 * HTTP request.
+	 *
+	 * @since 2.15.0
 	 *
 	 * @param string $directory Existing local directory.
 	 * @param string $url       Configured public URL of that directory.
 	 * @param string $extension Non-executable probe extension.
+	 *
 	 * @return array
 	 */
 	private function probe( $directory, $url, $extension ) {
@@ -235,10 +321,12 @@ class Upload_Security {
 	}
 
 	/**
-	 * An HTTP error alone must never establish successful protection.
+	 * Classifies a probe response. An HTTP error alone must never establish successful protection.
+	 *
+	 * @since 2.15.0
 	 *
 	 * @param array|WP_Error $response HTTP response.
-	 * @param string          $marker   Expected synthetic content.
+	 * @param string         $marker   Expected synthetic content.
 	 *
 	 * @return array
 	 */
@@ -273,9 +361,11 @@ class Upload_Security {
 	}
 
 	/**
-	 * Run the upload access check, unless a recent run holds the lock.
+	 * Runs the upload access check, unless a recent run holds the lock.
 	 *
 	 * A short-lived lock prevents overlapping manual and cron probes.
+	 *
+	 * @since 2.15.0
 	 *
 	 * @return array Latest check result (fresh, or the cached result when locked).
 	 */
