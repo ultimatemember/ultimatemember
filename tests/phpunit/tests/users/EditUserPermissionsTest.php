@@ -152,16 +152,16 @@ class UM_Users_EditUserPermissionsTest extends UM_Users_PermissionsTestCase {
 	}
 
 	/**
-	 * UM role settings of the priority role narrow `edit_user` in wp-admin, but not the UM edit check
-	 * of a role with `edit_users` (the plural capability isn't narrowed by UM, as in 2.14.3).
+	 * UM role settings of the priority role narrow editing other users the same way in UM and in wp-admin:
+	 * UM checks the per-user `edit_user` only, so the plural `edit_users` of a secondary role doesn't bypass them.
 	 *
-	 * @dataProvider data_priority_narrows_wpadmin
+	 * @dataProvider data_priority_narrows_edit
 	 * @group ms-excluded
 	 *
 	 * @param int  $manager_priority Priority of um_usermanager (subscriber has 0).
-	 * @param bool $expected_wpadmin Expected `current_user_can( 'edit_user' )`.
+	 * @param bool $expected         Expected result of both checks.
 	 */
-	public function test_priority_role_settings_narrow_wpadmin_edit( $manager_priority, $expected_wpadmin ) {
+	public function test_priority_role_settings_narrow_edit( $manager_priority, $expected ) {
 		$this->skipWithMultisite();
 		$this->create_single_site_fixture();
 		$this->update_role_meta( 'um_usermanager', array( '_um_priority' => $manager_priority ) );
@@ -170,14 +170,14 @@ class UM_Users_EditUserPermissionsTest extends UM_Users_PermissionsTestCase {
 		$this->act_as_user( 'sub_plus_manager' );
 		$target_id = $this->user( 'member' );
 
-		$this->assertTrue( UM()->common()->users()->can_current_user_edit_user( $target_id ), 'can_current_user_edit_user()' );
-		$this->assertSame( $expected_wpadmin, current_user_can( 'edit_user', $target_id ), 'current_user_can( edit_user )' );
+		$this->assertSame( $expected, UM()->common()->users()->can_current_user_edit_user( $target_id ), 'can_current_user_edit_user()' );
+		$this->assertSame( $expected, current_user_can( 'edit_user', $target_id ), 'current_user_can( edit_user )' );
 	}
 
 	/**
 	 * @return array[]
 	 */
-	public static function data_priority_narrows_wpadmin() {
+	public static function data_priority_narrows_edit() {
 		return array(
 			'user manager role is the priority role' => array( 5, true ),
 			'subscriber role is the priority role'   => array( 1, false ),

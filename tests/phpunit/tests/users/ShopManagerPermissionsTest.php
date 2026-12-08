@@ -261,17 +261,12 @@ class UM_Users_ShopManagerPermissionsTest extends UM_Users_PermissionsTestCase {
 
 	/**
 	 * WooCommerce lets a shop manager edit only users whose roles are all in
-	 * `woocommerce_shop_manager_editable_roles` (customers by default). wp-admin follows it; UM must too.
-	 *
-	 * Known bug: `can_current_user_edit_user()` returns true as soon as `current_user_can( 'edit_users' )`
-	 * passes (WooCommerce grants it to shop managers), before the per-user `edit_user` check where WooCommerce
-	 * applies its restriction. So through UM a shop manager edits and moderates subscribers, editors and other
-	 * shop managers (e.g. changes their email or password in the Profile form). In 2.14.3 UM used the UM role
-	 * settings of the shop manager here, so without them it couldn't edit anyone.
+	 * `woocommerce_shop_manager_editable_roles` (customers by default). wp-admin follows it, and so does UM:
+	 * it checks the per-user `edit_user` only, where WooCommerce applies the restriction, not the plural
+	 * `edit_users` that WooCommerce grants to shop managers on the fly.
 	 *
 	 * @dataProvider data_woocommerce_restriction
 	 * @group ms-excluded
-	 * @group known-bug
 	 *
 	 * @param string $target Target user that WooCommerce doesn't let the shop manager edit.
 	 */
