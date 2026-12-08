@@ -433,12 +433,12 @@ class Users {
 			return false;
 		}
 
-		// Native capability; plural check is not narrowed by UM `map_caps_by_role()`.
-		if ( current_user_can( 'edit_users' ) ) {
-			return true;
-		}
-
-		// Allow 3rd-party map_meta_cap/user_has_cap grants for a single user.
+		/*
+		 * Only the per-user meta capability, the same check as wp-admin `user-edit.php`. It applies the UM role
+		 * settings ("Can edit other member accounts?", see `map_caps_by_role()`) and the restrictions of other
+		 * plugins for this user (e.g. WooCommerce lets shop managers edit customers only). The plural
+		 * `edit_users` isn't checked on its own, because plugins grant it on the fly and restrict per user.
+		 */
 		return current_user_can( 'edit_user', $user_id );
 	}
 
@@ -467,12 +467,8 @@ class Users {
 			return false;
 		}
 
-		// Native capability; plural check is not narrowed by UM `map_caps_by_role()`.
-		if ( current_user_can( 'delete_users' ) ) {
-			return true;
-		}
-
-		// Allow 3rd-party map_meta_cap/user_has_cap grants for a single user.
+		// Only the per-user meta capability, as in `can_current_user_edit_user()`: UM role settings ("Can delete
+		// other members?") and the per-user restrictions of other plugins apply.
 		return current_user_can( 'delete_user', $user_id );
 	}
 
