@@ -200,6 +200,8 @@ if ( ! class_exists( 'UM' ) ) {
 				// @todo build the proper 'init' priorities hook and docs about.
 				// include hook files
 				add_action( 'plugins_loaded', array( &$this, 'init' ), 0 );
+				// Sync DB tables and rewrite rules after the plugin files were updated. Must run before `um_core_loaded`.
+				add_action( 'plugins_loaded', array( &$this, 'maybe_version_upgrade' ), -20 );
 				// run hook for extensions init
 				add_action( 'plugins_loaded', array( &$this, 'extensions_init' ), -19 );
 
@@ -372,6 +374,50 @@ if ( ! class_exists( 'UM' ) ) {
 		}
 
 		/**
+		 * Runs the version-dependent setup once after the plugin files were updated.
+		 *
+		 * WordPress doesn't fire the activation hook on plugin update (the plugin is re-activated silently),
+		 * so DB tables added to `Setup::create_db()` and new rewrite rules would never be applied on existing sites.
+		 * The check compares the stored `um_version` option with the current UM_VERSION and, on mismatch:
+		 * - runs `Setup::create_db()` (dbDelta is idempotent: creates missing tables, updates changed ones);
+		 * - schedules the rewrite rules flush via `Rewrite::reset_rules()`, which is applied on the next
+		 *   non-AJAX `wp_loaded` when all post types and rules are registered.
+		 *
+		 * The first install is handled by the activation hook, so an empty `um_version` is skipped here.
+		 *
+		 * @since 2.15.0
+		 */
+		public function maybe_version_upgrade() {
+			$version = get_option( 'um_version' );
+			if ( empty( $version ) || UM_VERSION === $version ) {
+				return;
+			}
+
+			// Avoid parallel runs right after update when many requests come at the same time. The lock expires after 1 minute.
+			if ( false !== get_transient( 'um_version_upgrade_lock' ) ) {
+				return;
+			}
+			set_transient( 'um_version_upgrade_lock', 1, MINUTE_IN_SECONDS );
+
+			$this->setup()->create_db();
+			$this->rewrite()->reset_rules();
+
+			update_option( 'um_version', UM_VERSION );
+			delete_transient( 'um_version_upgrade_lock' );
+
+			/**
+			 * Fires once after Ultimate Member detected the plugin version change and synced DB tables.
+			 *
+			 * @since 2.15.0
+			 * @hook um_version_upgraded
+			 *
+			 * @param {string} $old_version Previously stored version.
+			 * @param {string} $new_version Current plugin version.
+			 */
+			do_action( 'um_version_upgraded', $version, UM_VERSION );
+		}
+
+		/**
 		 * Plugin Deactivation
 		 *
 		 * @since 2.3
@@ -514,6 +560,7 @@ if ( ! class_exists( 'UM' ) ) {
 			$this->gdpr();
 			$this->member_directory();
 			$this->blocks();
+			$this->uploader();
 
 			// If multisite networks active
 			if ( is_multisite() ) {
