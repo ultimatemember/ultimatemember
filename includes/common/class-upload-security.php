@@ -58,7 +58,7 @@ class Upload_Security {
 	public function setup_instructions() {
 		global $is_apache, $is_nginx;
 		$html  = esc_html__( 'Private uploads should be available only through Ultimate Member download links, where access permissions are checked. Blocking direct URLs helps prevent visitors from bypassing those checks.', 'ultimate-member' );
-		$html .= '<br><br><strong>' . esc_html__( 'Before applying protection', 'ultimate-member' ) . '</strong><br><br>' . esc_html__( 'This directory can also contain avatars, cover photos and upload previews. Older uploaders use direct URLs for these images. A directory-wide block will stop them from loading. Confirm that your uploaders and public images use compatible download handlers before applying these rules.', 'ultimate-member' );
+		$html .= '<br><br><strong>' . esc_html__( 'Before applying protection', 'ultimate-member' ) . '</strong><br><br>' . esc_html__( 'This directory also contains avatars, cover photos and upload previews. Ultimate Member serves them through its own download links, so they keep working after direct access is blocked. If another plugin or custom code links to files in this directory directly, check it after applying the rule.', 'ultimate-member' );
 		if ( $is_apache ) {
 			$path  = wp_normalize_path( trailingslashit( UM()->common()->filesystem()->get_basedir() ) . '.htaccess' );
 			$html .= '<h4>' . esc_html__( 'Apache / LiteSpeed', 'ultimate-member' ) . '</h4>';
