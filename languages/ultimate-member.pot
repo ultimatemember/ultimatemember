@@ -2,21 +2,22 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-08T15:19:22+00:00\n"
 "Project-Id-Version: Ultimate Member 2.14.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ultimate-member\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-25T11:17:04+00:00\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ultimate-member\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #. Author of the plugin
-#: ultimate-member.php
+#: ultimate-member.php:3
+#: ultimate-member.php:7
 #: includes/admin/class-users-columns.php:322
 #: includes/admin/core/class-admin-menu.php:181
 #: includes/core/class-user.php:1058
@@ -25,12 +26,13 @@ msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: ultimate-member.php
+#: ultimate-member.php:4
+#: ultimate-member.php:8
 msgid "http://ultimatemember.com/"
 msgstr ""
 
 #. Description of the plugin
-#: ultimate-member.php
+#: ultimate-member.php:5
 msgid "The easiest way to create powerful online communities and beautiful user profiles with WordPress"
 msgstr ""
 
@@ -311,7 +313,6 @@ msgstr ""
 msgid "Are you sure that you want to make all users sessions expired?"
 msgstr ""
 
-#. translators: %d is the users count.
 #: includes/admin/class-secure.php:263
 #, php-format
 msgid "Logout Users (%d)"
@@ -6959,7 +6960,6 @@ msgid_plural "There are %d plugins that require updates"
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %d count of plugins for update
 #: includes/ajax/class-secure.php:488
 msgid "Update Plugins Now"
 msgstr ""
@@ -6976,7 +6976,6 @@ msgid_plural "There are %d themes that require updates"
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %d count of themes for update
 #: includes/ajax/class-secure.php:498
 msgid "Update Themes Now"
 msgstr ""
