@@ -223,6 +223,7 @@ IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSI
 * Fixed: Upload modal button CSS.
 * Fixed: `wp_upload_dir()` error check and guard for the empty Ultimate Member upload directory.
 * Fixed: Guest cookie is flushed with the root path after login.
+* Fixed: Removing an image uploaded to a field without cropping.
 
 **Templates Requiring Update**
 
