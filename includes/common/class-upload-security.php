@@ -195,7 +195,7 @@ class Upload_Security {
 	}
 
 	/**
-	 * Returns the URL that adds the deny rule to the upload directory .htaccess. For administrators only.
+	 * Returns the URL that adds the `deny` rule to the upload directory .htaccess. For administrators only.
 	 *
 	 * @since 2.15.0
 	 *
@@ -225,7 +225,7 @@ class Upload_Security {
 	}
 
 	/**
-	 * Handles the request that adds the deny rule to the upload directory .htaccess (Apache only), runs the check
+	 * Handles the request that adds the `deny` rule to the upload directory .htaccess (Apache only), runs the check
 	 * again and redirects to Site Health.
 	 *
 	 * @since 2.15.0
@@ -302,6 +302,7 @@ class Upload_Security {
 				'headers'             => array( 'Cache-Control' => 'no-cache, no-store' ),
 				'limit_response_size' => 4096,
 			);
+
 			$response = wp_remote_get( $request_url, $request_args );
 			// Match the license request fallback; an empty 403/404 body is a valid response.
 			if ( is_wp_error( $response ) || empty( $response ) ) {
