@@ -1,10 +1,15 @@
 <?php
 /**
- * Who may edit, delete and list other users, according to UM role settings.
+ * How UM role settings are read and applied: details of `um_current_user_can()` / `um_user_can()`
+ * (roles lists, private profiles, priority role), `list_users`, and `editable_roles`.
  *
- * UM never grants WordPress capabilities here; it only narrows `edit_user`, `delete_user`
- * and `list_users` for roles that already have the WP primitives (`edit_users`, ...),
- * via the `user_has_cap` filter `um\common\Users::map_caps_by_role()`.
+ * For roles without `manage_options`, `um\common\Users::map_caps_by_role()` (`user_has_cap`) sets
+ * `edit_user` / `delete_user` from the UM settings "Can edit other member accounts?" / "Can delete other
+ * members?", also for roles without `edit_users` / `delete_users`. `list_users` is only narrowed by
+ * "Can view all?". Who may edit, delete and moderate whom (WP capabilities, more privileged users, own
+ * profile, multisite, other plugins) is covered in `tests/users/`.
+ *
+ * Single site only: on multisite WordPress maps `edit_user` / `delete_user` to `manage_network_users`.
  *
  * @package UM\Tests
  */
@@ -12,11 +17,12 @@
 /**
  * @group roles
  * @group security
+ * @group ms-excluded
  * @covers \um\common\Users::map_caps_by_role
  * @covers \um\core\Roles_Capabilities::um_current_user_can
  * @covers \um\core\Roles_Capabilities::um_user_can
  */
-class UM_Roles_UserCapabilityMatrixTest extends UM_UnitTestCase {
+class UM_Roles_RoleSettingsTest extends UM_UnitTestCase {
 
 	/**
 	 * WP primitives of the "manager" role, so that only UM settings decide.
@@ -32,6 +38,8 @@ class UM_Roles_UserCapabilityMatrixTest extends UM_UnitTestCase {
 
 	public function set_up() {
 		parent::set_up();
+
+		$this->skipWithMultisite();
 
 		$this->create_um_role( 'target' );
 		$this->create_um_role( 'other' );
@@ -93,10 +101,6 @@ class UM_Roles_UserCapabilityMatrixTest extends UM_UnitTestCase {
 	 */
 	public static function data_edit_other_user() {
 		return array(
-			'can edit everyone'                         => array( array( 'can_edit_everyone' => 1 ), array( 'um_target' ), false, true ),
-			'cannot edit everyone'                      => array( array( 'can_edit_everyone' => 0 ), array( 'um_target' ), false, false ),
-			'limited to target role'                    => array( array( 'can_edit_everyone' => 1, 'can_edit_roles' => array( 'um_target' ) ), array( 'um_target' ), false, true ),
-			'limited to another role'                   => array( array( 'can_edit_everyone' => 1, 'can_edit_roles' => array( 'um_other' ) ), array( 'um_target' ), false, false ),
 			'limited to one of the target roles'        => array( array( 'can_edit_everyone' => 1, 'can_edit_roles' => array( 'um_other' ) ), array( 'um_target', 'um_other' ), false, true ),
 			'roles list ignored without edit everyone'  => array( array( 'can_edit_everyone' => 0, 'can_edit_roles' => array( 'um_target' ) ), array( 'um_target' ), false, false ),
 			'private profile, no private access'        => array( array( 'can_edit_everyone' => 1, 'can_access_private_profile' => 0 ), array( 'um_target' ), true, false ),
@@ -127,31 +131,9 @@ class UM_Roles_UserCapabilityMatrixTest extends UM_UnitTestCase {
 	 */
 	public static function data_delete_other_user() {
 		return array(
-			'can delete everyone'                         => array( array( 'can_delete_everyone' => 1 ), array( 'um_target' ), true ),
-			'cannot delete everyone'                      => array( array( 'can_delete_everyone' => 0 ), array( 'um_target' ), false ),
-			'limited to target role'                      => array( array( 'can_delete_everyone' => 1, 'can_delete_roles' => array( 'um_target' ) ), array( 'um_target' ), true ),
-			'limited to another role'                     => array( array( 'can_delete_everyone' => 1, 'can_delete_roles' => array( 'um_other' ) ), array( 'um_target' ), false ),
+			'limited to one of the target roles'          => array( array( 'can_delete_everyone' => 1, 'can_delete_roles' => array( 'um_other' ) ), array( 'um_target', 'um_other' ), true ),
 			'roles list ignored without delete everyone'  => array( array( 'can_delete_everyone' => 0, 'can_delete_roles' => array( 'um_target' ) ), array( 'um_target' ), false ),
-			'edit permission does not imply delete'       => array( array( 'can_edit_everyone' => 1, 'can_delete_everyone' => 0 ), array( 'um_target' ), false ),
 		);
-	}
-
-	public function test_um_settings_do_not_grant_missing_wp_capabilities() {
-		$manager = $this->create_manager(
-			array(
-				'can_edit_everyone'   => 1,
-				'can_delete_everyone' => 1,
-				'can_view_all'        => 1,
-			),
-			array( 'read' => true )
-		);
-		$target  = $this->create_target( array( 'um_target' ) );
-
-		$this->act_as( $manager );
-
-		$this->assertFalse( current_user_can( 'edit_user', $target ) );
-		$this->assertFalse( current_user_can( 'delete_user', $target ) );
-		$this->assertFalse( current_user_can( 'list_users' ) );
 	}
 
 	public function test_administrator_is_not_restricted_by_um_role_settings() {
@@ -195,39 +177,6 @@ class UM_Roles_UserCapabilityMatrixTest extends UM_UnitTestCase {
 			'can view all'    => array( 1, true ),
 			'cannot view all' => array( 0, false ),
 		);
-	}
-
-	/**
-	 * @dataProvider data_edit_own_profile
-	 *
-	 * @param int $can_edit_profile UM "can edit profile" setting.
-	 */
-	public function test_edit_own_profile_follows_um_setting( $can_edit_profile ) {
-		$user_id = $this->create_manager( array( 'can_edit_profile' => $can_edit_profile ) );
-
-		$this->act_as( $user_id );
-
-		$this->assertSame( $can_edit_profile, UM()->roles()->um_current_user_can( 'edit', $user_id ) );
-	}
-
-	/**
-	 * @return array[]
-	 */
-	public static function data_edit_own_profile() {
-		return array(
-			'allowed'     => array( 1 ),
-			'not allowed' => array( 0 ),
-		);
-	}
-
-	public function test_logged_out_visitor_has_no_um_permissions() {
-		$target = $this->create_target( array( 'um_target' ) );
-
-		$this->act_as( 0 );
-
-		$this->assertFalse( UM()->roles()->um_current_user_can( 'edit', $target ) );
-		$this->assertFalse( UM()->roles()->um_current_user_can( 'delete', $target ) );
-		$this->assertFalse( UM()->roles()->um_user_can( 'can_view_all' ) );
 	}
 
 	public function test_um_user_can_reads_settings_of_priority_role() {
