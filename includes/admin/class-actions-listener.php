@@ -55,7 +55,7 @@ if ( ! class_exists( 'um\admin\Actions_Listener' ) ) {
 			$action = sanitize_key( $_REQUEST['um_adm_action'] );
 			// phpcs:enable WordPress.Security.NonceVerification -- there is nonce verification below for each case
 
-			if ( in_array( $action, self::USER_ACTIONS, true ) && ! current_user_can( 'edit_users' ) ) {
+			if ( in_array( $action, self::USER_ACTIONS, true ) && ! UM()->common()->users()->can_current_user_moderate_users() ) {
 				return;
 			}
 
@@ -70,7 +70,7 @@ if ( ! class_exists( 'um\admin\Actions_Listener' ) ) {
 					check_admin_referer( "approve_user{$user_id}" );
 
 					$redirect = wp_get_referer();
-					if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$result = UM()->common()->users()->approve( $user_id );
 						if ( $result ) {
 							$redirect = add_query_arg(
@@ -95,7 +95,7 @@ if ( ! class_exists( 'um\admin\Actions_Listener' ) ) {
 					check_admin_referer( "reactivate_user{$user_id}" );
 
 					$redirect = wp_get_referer();
-					if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$result = UM()->common()->users()->reactivate( $user_id );
 						if ( $result ) {
 							$redirect = add_query_arg(
@@ -119,7 +119,7 @@ if ( ! class_exists( 'um\admin\Actions_Listener' ) ) {
 					check_admin_referer( "put_user_as_pending{$user_id}" );
 
 					$redirect = wp_get_referer();
-					if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$result = UM()->common()->users()->set_as_pending( $user_id );
 						if ( $result ) {
 							$redirect = add_query_arg(
@@ -143,7 +143,7 @@ if ( ! class_exists( 'um\admin\Actions_Listener' ) ) {
 					check_admin_referer( "resend_user_activation{$user_id}" );
 
 					$redirect = wp_get_referer();
-					if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$result = UM()->common()->users()->send_activation( $user_id, true );
 						if ( $result ) {
 							$redirect = add_query_arg(
@@ -167,7 +167,7 @@ if ( ! class_exists( 'um\admin\Actions_Listener' ) ) {
 					check_admin_referer( "reject_user{$user_id}" );
 
 					$redirect = wp_get_referer();
-					if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$result = UM()->common()->users()->reject( $user_id );
 						if ( $result ) {
 							$redirect = add_query_arg(
@@ -191,7 +191,7 @@ if ( ! class_exists( 'um\admin\Actions_Listener' ) ) {
 					check_admin_referer( "deactivate_user{$user_id}" );
 
 					$redirect = wp_get_referer();
-					if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+					if ( UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 						$result = UM()->common()->users()->deactivate( $user_id );
 						if ( $result ) {
 							$redirect = add_query_arg(

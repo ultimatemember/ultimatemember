@@ -18,7 +18,8 @@ function um_access_profile( $user_id ) {
 		return;
 	}
 
-	if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
+	// Users who can change the account status (e.g. subsite administrators on multisite) can see the profile for moderation.
+	if ( ! UM()->common()->users()->can_current_user_edit_user( $user_id ) && ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
 		um_redirect_home();
 	}
 }

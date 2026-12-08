@@ -353,8 +353,15 @@ class Users {
 			return false;
 		}
 
-		if ( is_multisite() && is_super_admin( $user_id ) && ! is_super_admin( $than_user_id ) ) {
-			return true;
+		if ( is_multisite() ) {
+			if ( is_super_admin( $user_id ) && ! is_super_admin( $than_user_id ) ) {
+				return true;
+			}
+
+			// A Super Admin has all capabilities on every site, even where they have no role (empty `allcaps`).
+			if ( is_super_admin( $than_user_id ) ) {
+				return false;
+			}
 		}
 
 		$user      = get_userdata( $user_id );
@@ -406,6 +413,115 @@ class Users {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Checks whether the current user can change Ultimate Member account statuses at all.
+	 *
+	 * Used as a general gate for the status actions (approve, reject, reactivate, put as pending, resend activation,
+	 * deactivate) in wp-admin. On multisite, WordPress maps `edit_users` to `manage_network_users`, so a subsite
+	 * administrator doesn't pass `current_user_can( 'edit_users' )`. Their role still has `edit_users` on the
+	 * current site, and they can moderate the users who are members of this site only, see
+	 * `can_current_user_moderate_user()`.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @return bool
+	 */
+	public function can_current_user_moderate_users() {
+		if ( current_user_can( 'edit_users' ) ) {
+			return true;
+		}
+
+		if ( ! is_multisite() || ! is_user_logged_in() ) {
+			return false;
+		}
+
+		$current_user = wp_get_current_user();
+		return ! empty( $current_user->allcaps['edit_users'] );
+	}
+
+	/**
+	 * Checks whether the current user can change the Ultimate Member account status of the user.
+	 *
+	 * Status actions: approve, reject, reactivate, put as pending, resend activation, deactivate.
+	 * Everyone who can edit the user (see `can_current_user_edit_user()`) can change their status.
+	 *
+	 * Additionally, on multisite a subsite administrator (role with `edit_users` on the current site, without
+	 * `manage_network_users`) can change the status of a user who:
+	 * - is a member of the current site and of no other site in the network, because the account status is
+	 *   network-wide and affects the login on all sites;
+	 * - isn't a Super Admin and doesn't have higher privileges than the current user (see `is_more_privileged()`).
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param int $user_id User ID.
+	 *
+	 * @return bool
+	 */
+	public function can_current_user_moderate_user( $user_id ) {
+		$user_id = absint( $user_id );
+
+		if ( $this->can_current_user_edit_user( $user_id ) ) {
+			$can_moderate = true;
+		} else {
+			$can_moderate = $this->can_current_subsite_admin_moderate_user( $user_id );
+		}
+
+		/**
+		 * Filters whether the current user can change the Ultimate Member account status of the user.
+		 *
+		 * @param {bool} $can_moderate Whether the current user can change the account status.
+		 * @param {int}  $user_id      User ID.
+		 *
+		 * @return {bool} Whether the current user can change the account status.
+		 *
+		 * @since 2.15.0
+		 * @hook um_can_current_user_moderate_user
+		 *
+		 * @example <caption>Allow subsite administrators to moderate users who are members of several sites.</caption>
+		 * function my_um_can_current_user_moderate_user( $can_moderate, $user_id ) {
+		 *     if ( ! $can_moderate && is_multisite() && is_user_member_of_blog( $user_id ) && current_user_can( 'promote_user', $user_id ) ) {
+		 *         $can_moderate = true;
+		 *     }
+		 *     return $can_moderate;
+		 * }
+		 * add_filter( 'um_can_current_user_moderate_user', 'my_um_can_current_user_moderate_user', 10, 2 );
+		 */
+		return (bool) apply_filters( 'um_can_current_user_moderate_user', $can_moderate, $user_id );
+	}
+
+	/**
+	 * Multisite rule of `can_current_user_moderate_user()` for subsite administrators.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param int $user_id User ID.
+	 *
+	 * @return bool
+	 */
+	private function can_current_subsite_admin_moderate_user( $user_id ) {
+		if ( ! is_multisite() || ! $this->can_current_user_moderate_users() ) {
+			return false;
+		}
+
+		$current_user_id = get_current_user_id();
+		if ( ! $user_id || $current_user_id === $user_id || ! self::user_exists( $user_id ) ) {
+			return false;
+		}
+
+		if ( is_super_admin( $user_id ) || self::is_more_privileged( $user_id, $current_user_id ) ) {
+			return false;
+		}
+
+		$blog_id = get_current_blog_id();
+		if ( ! is_user_member_of_blog( $user_id, $blog_id ) ) {
+			return false;
+		}
+
+		// The account status is network-wide, so only the users who belong to this site only.
+		$blogs = get_blogs_of_user( $user_id );
+		return 1 === count( $blogs ) && isset( $blogs[ $blog_id ] );
 	}
 
 	/**
@@ -1374,7 +1490,7 @@ class Users {
 		}
 
 		// Check the user account status
-		if ( ! $this->can_current_user_edit_user( $user_id ) && ! $this->has_status( $user_id, 'approved' ) ) {
+		if ( ! $this->has_status( $user_id, 'approved' ) && ! $this->can_current_user_edit_user( $user_id ) && ! $this->can_current_user_moderate_user( $user_id ) ) {
 			return false;
 		}
 
