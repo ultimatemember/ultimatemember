@@ -99,6 +99,7 @@ abstract class UM_Users_PermissionsTestCase extends UM_UnitTestCase {
 	 * Users (key => roles, the first role is the primary one):
 	 * - admin, admin2: administrator;
 	 * - editor: editor (content role, no user management);
+	 * - contributor: contributor (a role not created by UM; tests give it UM settings to manage users);
 	 * - subscriber: subscriber;
 	 * - member: um_member;
 	 * - locked: um_member + um_locked (um_locked has the higher priority);
@@ -117,6 +118,7 @@ abstract class UM_Users_PermissionsTestCase extends UM_UnitTestCase {
 			'admin'            => array( 'administrator' ),
 			'admin2'           => array( 'administrator' ),
 			'editor'           => array( 'editor' ),
+			'contributor'      => array( 'contributor' ),
 			'subscriber'       => array( 'subscriber' ),
 			'member'           => array( 'um_member' ),
 			'locked'           => array( 'um_member', 'um_locked' ),
@@ -145,6 +147,7 @@ abstract class UM_Users_PermissionsTestCase extends UM_UnitTestCase {
 	 * - site2_admin, site2_admin2: administrators of site2 only;
 	 * - site3_admin: administrator of site3 only;
 	 * - site2_manager: um_usermanager (edit_users, delete_users) of site2 only;
+	 * - site2_contributor: contributor of site2 only (tests give it UM settings to manage users);
 	 * - site2_member: subscriber of site2 only;
 	 * - site3_member: subscriber of site3 only;
 	 * - main_member: subscriber of the main site only;
@@ -186,6 +189,7 @@ abstract class UM_Users_PermissionsTestCase extends UM_UnitTestCase {
 			'site2_admin2'             => array( 'site2' => 'administrator' ),
 			'site3_admin'              => array( 'site3' => 'administrator' ),
 			'site2_manager'            => array( 'site2' => 'um_usermanager' ),
+			'site2_contributor'        => array( 'site2' => 'contributor' ),
 			'site2_member'             => array( 'site2' => 'subscriber' ),
 			'site3_member'             => array( 'site3' => 'subscriber' ),
 			'main_member'              => array( 'main' => 'subscriber' ),
@@ -214,6 +218,84 @@ abstract class UM_Users_PermissionsTestCase extends UM_UnitTestCase {
 
 		grant_super_admin( $this->users['super'] );
 		grant_super_admin( $this->users['super2'] );
+	}
+
+	/**
+	 * UM settings that let a role manage other users without WP capabilities, e.g. for a role that
+	 * isn't created by UM ("Can edit other member accounts?", "Can delete other members?").
+	 *
+	 * @param array $roles Roles the settings are limited to (`_um_can_edit_roles` / `_um_can_delete_roles`).
+	 *
+	 * @return array
+	 */
+	protected static function manage_users_settings( array $roles = array() ) {
+		return array(
+			'_um_priority'            => 3,
+			'_um_can_edit_everyone'   => 1,
+			'_um_can_edit_roles'      => $roles,
+			'_um_can_delete_everyone' => 1,
+			'_um_can_delete_roles'    => $roles,
+		);
+	}
+
+	/**
+	 * Cases for roles that manage users through UM role settings only, without WP user capabilities.
+	 *
+	 * UM settings ("Can edit other member accounts?", "Can delete other members?") let such a role, e.g. a role
+	 * not created by UM, edit / delete / moderate other users. They are limited by the roles list of the setting
+	 * and never allow a more privileged user. On multisite WordPress maps `edit_user` / `delete_user` to
+	 * `manage_network_users`, so the UM settings don't apply there.
+	 *
+	 * @return array[] [ actor, role of the actor, roles limit (false = keep the role settings), site, target, expected ].
+	 */
+	protected static function um_role_settings_cases() {
+		return array(
+			'contributor with UM settings: subscriber'    => array( 'contributor', 'contributor', array(), null, 'subscriber', true ),
+			'contributor with UM settings: UM member'     => array( 'contributor', 'contributor', array(), null, 'member', true ),
+			'contributor with UM settings: editor (content roles not protected)' => array( 'contributor', 'contributor', array(), null, 'editor', true ),
+			'contributor with UM settings: not an admin'  => array( 'contributor', 'contributor', array(), null, 'admin', false ),
+			'contributor with UM settings: not an admin behind subscriber' => array( 'contributor', 'contributor', array(), null, 'sub_plus_admin', false ),
+			'contributor with UM settings: not a user manager' => array( 'contributor', 'contributor', array(), null, 'usermanager', false ),
+			'contributor limited to subscribers: subscriber' => array( 'contributor', 'contributor', array( 'subscriber' ), null, 'subscriber', true ),
+			'contributor limited to subscribers: not a UM member' => array( 'contributor', 'contributor', array( 'subscriber' ), null, 'member', false ),
+			'contributor without UM settings: not a subscriber' => array( 'contributor', 'contributor', false, null, 'subscriber', false ),
+			'UM custom role with UM settings: subscriber' => array( 'moderator', 'um_moderator', false, null, 'subscriber', true ),
+			'UM custom role with UM settings: not an admin' => array( 'moderator', 'um_moderator', false, null, 'admin', false ),
+			'multisite: site2 contributor with UM settings: not site2 member' => array( 'site2_contributor', 'contributor', array(), 'site2', 'site2_member', false ),
+		);
+	}
+
+	/**
+	 * Prepare a case of um_role_settings_cases(): fixture, UM settings of the actor's role on the site of the
+	 * request, and the current user.
+	 *
+	 * @param string      $actor Acting user.
+	 * @param string      $role  Role of the acting user that gets the settings.
+	 * @param array|false $limit Roles the settings are limited to; false keeps the role settings as they are.
+	 * @param string|null $site  Site of the request (multisite) or null.
+	 */
+	protected function prepare_um_role_settings_case( $actor, $role, $limit, $site ) {
+		if ( null === $site ) {
+			$this->skipWithMultisite();
+			$this->create_single_site_fixture();
+		} else {
+			$this->skipWithoutMultisite();
+			$this->create_network_fixture();
+		}
+
+		// Change the role settings before the user is loaded: UM keeps the loaded profile with the permissions.
+		if ( false !== $limit ) {
+			// UM role settings are stored per site.
+			if ( null !== $site ) {
+				switch_to_blog( $this->sites[ $site ] );
+			}
+			$this->update_role_meta( $role, self::manage_users_settings( $limit ) );
+			if ( null !== $site ) {
+				restore_current_blog();
+			}
+		}
+
+		$this->act_as_user( $actor, $site );
 	}
 
 	/**

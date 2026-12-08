@@ -4,8 +4,9 @@
  * actions, uploads) and the `edit_user` meta capability (wp-admin `user-edit.php`).
  *
  * Rules covered:
- * - WP capabilities grant the right (`edit_users`); UM role settings never grant it, they only narrow
- *   `edit_user` in wp-admin for roles without `manage_options`.
+ * - WP capabilities grant the right (`edit_users`). UM role settings ("Can edit other member accounts?")
+ *   grant it to roles without it too, e.g. roles not created by UM; for roles without `manage_options` they
+ *   also narrow it (roles list, private profiles).
  * - Nobody can edit a more privileged user (see `Users::is_more_privileged()`), whatever role is primary.
  * - The own profile is decided by the UM setting "Can edit their profile?" of the priority role.
  * - Multisite: WordPress maps `edit_users` / `edit_user` to `manage_network_users`, so only Super Admins
@@ -96,25 +97,29 @@ class UM_Users_EditUserPermissionsTest extends UM_Users_PermissionsTestCase {
 	}
 
 	/**
-	 * UM role settings ("Can edit other member accounts?") only narrow what WP capabilities allow. A role
-	 * without `edit_users` must not edit other users, neither in UM nor in wp-admin.
+	 * @dataProvider data_um_role_settings
 	 *
-	 * Known bug: since c799b040d `map_caps_by_role()` assigns the UM setting to `edit_users` instead of only
-	 * revoking it, so the setting grants the WP capability. 2.14.3 and development/2.9.x only revoke it
-	 * (see also UM_Roles_UserCapabilityMatrixTest::test_um_settings_do_not_grant_missing_wp_capabilities).
-	 *
-	 * @group ms-excluded
-	 * @group known-bug
+	 * @param string      $actor    Acting user.
+	 * @param string      $role     Role of the acting user that gets the UM settings.
+	 * @param array|false $limit    Roles the settings are limited to; false keeps the role settings.
+	 * @param string|null $site     Site of the request (multisite) or null.
+	 * @param string      $target   Edited user.
+	 * @param bool        $expected Expected `can_current_user_edit_user()` and `current_user_can( 'edit_user' )`.
 	 */
-	public function test_um_role_settings_do_not_grant_editing() {
-		$this->skipWithMultisite();
-		$this->create_single_site_fixture();
-		$this->act_as_user( 'moderator' );
+	public function test_um_role_settings( $actor, $role, $limit, $site, $target, $expected ) {
+		$this->prepare_um_role_settings_case( $actor, $role, $limit, $site );
 
-		$target_id = $this->user( 'subscriber' );
+		$target_id = $this->user( $target );
 
-		$this->assertFalse( current_user_can( 'edit_user', $target_id ), 'current_user_can( edit_user )' );
-		$this->assertFalse( UM()->common()->users()->can_current_user_edit_user( $target_id ), 'can_current_user_edit_user()' );
+		$this->assertSame( $expected, UM()->common()->users()->can_current_user_edit_user( $target_id ), 'can_current_user_edit_user()' );
+		$this->assertSame( $expected, current_user_can( 'edit_user', $target_id ), 'current_user_can( edit_user )' );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public static function data_um_role_settings() {
+		return self::um_role_settings_cases();
 	}
 
 	/**

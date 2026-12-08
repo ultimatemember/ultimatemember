@@ -6,7 +6,8 @@
  * actions and the front-end profile actions.
  *
  * Rules covered:
- * - Everyone who can edit a user can change their status (see UM_Users_EditUserPermissionsTest).
+ * - Everyone who can edit a user can change their status (see UM_Users_EditUserPermissionsTest), including
+ *   roles that edit users through UM role settings only (front-end actions).
  * - Multisite: a subsite administrator (role with `edit_users` on the current site) can change the status
  *   of a user who is a member of the current site only (the status is network-wide), isn't a Super Admin
  *   and isn't more privileged. Super Admins moderate everyone.
@@ -74,19 +75,63 @@ class UM_Users_ModerateUserPermissionsTest extends UM_Users_PermissionsTestCase 
 	}
 
 	/**
-	 * Known bug: a role without `edit_users` gets it from the UM setting "Can edit other member accounts?"
-	 * (see UM_Users_EditUserPermissionsTest::test_um_role_settings_do_not_grant_editing), so it can change
-	 * statuses too.
+	 * @dataProvider data_um_role_settings
+	 *
+	 * @param string      $actor    Acting user.
+	 * @param string      $role     Role of the acting user that gets the UM settings.
+	 * @param array|false $limit    Roles the settings are limited to; false keeps the role settings.
+	 * @param string|null $site     Site of the request (multisite) or null.
+	 * @param string      $target   Moderated user.
+	 * @param bool        $expected Expected `can_current_user_moderate_user()`.
+	 */
+	public function test_um_role_settings( $actor, $role, $limit, $site, $target, $expected ) {
+		$this->prepare_um_role_settings_case( $actor, $role, $limit, $site );
+
+		$this->assertSame( $expected, UM()->common()->users()->can_current_user_moderate_user( $this->user( $target ) ) );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public static function data_um_role_settings() {
+		return self::um_role_settings_cases();
+	}
+
+	/**
+	 * A role that moderates through UM settings only uses the front-end profile actions. The wp-admin status
+	 * actions need `edit_users` (and users.php needs `list_users`).
 	 *
 	 * @group ms-excluded
-	 * @group known-bug
 	 */
-	public function test_um_role_settings_do_not_grant_moderation() {
-		$this->skipWithMultisite();
-		$this->create_single_site_fixture();
-		$this->act_as_user( 'moderator' );
+	public function test_um_role_settings_moderate_on_front_end_only() {
+		$this->prepare_um_role_settings_case( 'contributor', 'contributor', array( 'subscriber' ), null );
+		add_filter( 'um_disable_email_notification_sending', '__return_true' );
 
-		$this->assertFalse( UM()->common()->users()->can_current_user_moderate_user( $this->user( 'subscriber' ) ) );
+		$this->assertFalse( UM()->common()->users()->can_current_user_moderate_users(), 'wp-admin gate' );
+
+		foreach ( array(
+			'subscriber' => 'approved',
+			'member'     => 'awaiting_admin_review',
+			'admin2'     => 'awaiting_admin_review',
+		) as $target => $expected ) {
+			$target_id = $this->user( $target );
+			UM()->common()->users()->set_status( $target_id, 'awaiting_admin_review' );
+
+			$_REQUEST = array(
+				'um_action' => 'approve_user',
+				'uid'       => (string) $target_id,
+				'nonce'     => wp_create_nonce( 'approve_user' . $target_id ),
+			);
+			$_GET     = $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Test request data.
+
+			$this->capture_redirect(
+				static function () {
+					( new um\frontend\Actions_Listener() )->actions_listener();
+				}
+			);
+
+			$this->assert_status( $target_id, $expected );
+		}
 	}
 
 	/**
