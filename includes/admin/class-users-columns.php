@@ -312,15 +312,9 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 		 * @return array
 		 */
 		public function add_bulk_actions( $actions ) {
-			$rolename = UM()->roles()->get_priority_user_role( get_current_user_id() );
-			$role     = get_role( $rolename );
-
-			if ( null === $role ) {
-				return $actions;
-			}
-
-			// Add Ultimate Member bulk actions only when the current user has 'edit_users' capability.
-			if ( ! current_user_can( 'edit_users' ) && ! $role->has_cap( 'edit_users' ) ) {
+			// Add Ultimate Member bulk actions only when the current user can change account statuses. It also covers
+			// Super Admins on sites where they have no role and subsite administrators on multisite.
+			if ( ! UM()->common()->users()->can_current_user_moderate_users() ) {
 				return $actions;
 			}
 
@@ -399,15 +393,9 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 			// need to handle there additional nonce field because WordPress native _wpnonce field isn't visible on the users.php screen then custom actions
 			check_admin_referer( 'um-bulk-users', '_um_wpnonce' );
 
-			$rolename = UM()->roles()->get_priority_user_role( get_current_user_id() );
-			$role     = get_role( $rolename );
-
-			if ( null === $role ) {
-				return $sendback;
-			}
-
-			// Make Ultimate Member bulk actions only when the current user has 'edit_users' capability.
-			if ( ! current_user_can( 'edit_users' ) && ! $role->has_cap( 'edit_users' ) ) {
+			// Make Ultimate Member bulk actions only when the current user can change account statuses. Each user is
+			// checked below with `can_current_user_moderate_user()`.
+			if ( ! UM()->common()->users()->can_current_user_moderate_users() ) {
 				wp_die( esc_html__( 'You do not have enough permissions to do that.', 'ultimate-member' ) );
 			}
 

@@ -353,8 +353,15 @@ class Users {
 			return false;
 		}
 
-		if ( is_multisite() && is_super_admin( $user_id ) && ! is_super_admin( $than_user_id ) ) {
-			return true;
+		if ( is_multisite() ) {
+			if ( is_super_admin( $user_id ) && ! is_super_admin( $than_user_id ) ) {
+				return true;
+			}
+
+			// A Super Admin has all capabilities on every site, even where they have no role (empty `allcaps`).
+			if ( is_super_admin( $than_user_id ) ) {
+				return false;
+			}
 		}
 
 		$user      = get_userdata( $user_id );
