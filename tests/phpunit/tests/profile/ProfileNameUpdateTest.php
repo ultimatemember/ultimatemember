@@ -56,7 +56,13 @@ class UM_Profile_ProfileNameUpdateTest extends UM_UnitTestCase {
 	public function test_failed_update_shows_generic_message_without_submitted_data() {
 		UM()->options()->update( 'display_name', 'full_name' );
 		$missing_user_id = self::factory()->user->create();
-		wp_delete_user( $missing_user_id );
+		if ( is_multisite() ) {
+			// `wp_delete_user()` only removes the user from the current site on multisite.
+			require_once ABSPATH . 'wp-admin/includes/ms.php';
+			wpmu_delete_user( $missing_user_id );
+		} else {
+			wp_delete_user( $missing_user_id );
+		}
 
 		$changes = array(
 			'first_name' => 'Secret-First',
