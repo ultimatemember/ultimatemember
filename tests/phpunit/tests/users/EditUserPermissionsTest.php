@@ -10,7 +10,9 @@
  * - Nobody can edit a more privileged user (see `Users::is_more_privileged()`), whatever role is primary.
  * - The own profile is decided by the UM setting "Can edit their profile?" of the priority role.
  * - Multisite: WordPress maps `edit_users` / `edit_user` to `manage_network_users`, so only Super Admins
- *   edit other users.
+ *   edit other users in wp-admin. In UM (front-end profile, actions, uploads) a subsite administrator also
+ *   edits the users who belong to their site only, the same users whose account status they can change
+ *   (see `ModerateUserPermissionsTest`). UM role settings apply to roles without `manage_options`.
  *
  * Run the multisite cases with `WP_MULTISITE=1`.
  *
@@ -213,20 +215,22 @@ class UM_Users_EditUserPermissionsTest extends UM_Users_PermissionsTestCase {
 	 * @dataProvider data_multisite
 	 * @group ms-required
 	 *
-	 * @param string $actor    Acting user.
-	 * @param string $site     Site of the request.
-	 * @param string $target   Edited user.
-	 * @param bool   $expected Expected `can_current_user_edit_user()` and `current_user_can( 'edit_user' )`.
+	 * @param string $actor            Acting user.
+	 * @param string $site             Site of the request.
+	 * @param string $target           Edited user.
+	 * @param bool   $expected_um      Expected `can_current_user_edit_user()`.
+	 * @param bool   $expected_wpadmin Expected `current_user_can( 'edit_user' )` (wp-admin), Super Admins only.
 	 */
-	public function test_multisite( $actor, $site, $target, $expected ) {
+	public function test_multisite( $actor, $site, $target, $expected_um, $expected_wpadmin ) {
 		$this->skipWithoutMultisite();
 		$this->create_network_fixture();
 		$this->act_as_user( $actor, $site );
 
 		$target_id = $this->user( $target );
 
-		$this->assertSame( $expected, UM()->common()->users()->can_current_user_edit_user( $target_id ), 'can_current_user_edit_user()' );
-		$this->assertSame( $expected, current_user_can( 'edit_user', $target_id ), 'current_user_can( edit_user )' );
+		$this->assertSame( $expected_um, UM()->common()->users()->can_current_user_edit_user( $target_id ), 'can_current_user_edit_user()' );
+		$this->assertSame( $expected_wpadmin, current_user_can( 'edit_user', $target_id ), 'current_user_can( edit_user )' );
+		$this->assertSame( $expected_um, UM()->common()->users()->can_current_user_moderate_user( $target_id ), 'editing and moderation follow the same rule' );
 	}
 
 	/**
@@ -235,30 +239,57 @@ class UM_Users_EditUserPermissionsTest extends UM_Users_PermissionsTestCase {
 	public static function data_multisite() {
 		return array(
 			// Super Admin edits everyone, on any site.
-			'super admin edits site2 member on site2'      => array( 'super', 'site2', 'site2_member', true ),
-			'super admin edits member of two sites'        => array( 'super', 'site2', 'shared_member', true ),
-			'super admin edits site3 member on site2'      => array( 'super', 'site2', 'site3_member', true ),
-			'super admin edits main site admin'            => array( 'super', 'main', 'main_admin', true ),
-			'super admin edits site2 admin'                => array( 'super', 'site2', 'site2_admin', true ),
-			'super admin edits user without sites'         => array( 'super', 'main', 'orphan', true ),
-			'super admin edits another super admin'        => array( 'super', 'main', 'super2', true ),
+			'super admin edits site2 member on site2'     => array( 'super', 'site2', 'site2_member', true, true ),
+			'super admin edits member of two sites'       => array( 'super', 'site2', 'shared_member', true, true ),
+			'super admin edits site3 member on site2'     => array( 'super', 'site2', 'site3_member', true, true ),
+			'super admin edits main site admin'           => array( 'super', 'main', 'main_admin', true, true ),
+			'super admin edits site2 admin'               => array( 'super', 'site2', 'site2_admin', true, true ),
+			'super admin edits user without sites'        => array( 'super', 'main', 'orphan', true, true ),
+			'super admin edits another super admin'       => array( 'super', 'main', 'super2', true, true ),
 
-			// Subsite administrators: core allows editing other users to network admins only.
-			'site2 admin cannot edit site2 member'         => array( 'site2_admin', 'site2', 'site2_member', false ),
-			'site2 admin cannot edit another site2 admin'  => array( 'site2_admin', 'site2', 'site2_admin2', false ),
-			'site2 admin cannot edit member of two sites'  => array( 'site2_admin', 'site2', 'shared_member', false ),
-			'site2 admin cannot edit site3 admin via site2' => array( 'site2_admin', 'site2', 'site2_member_site3_admin', false ),
-			'site2 admin cannot edit site3 member'         => array( 'site2_admin', 'site2', 'site3_member', false ),
-			'site2 admin cannot edit main site member'     => array( 'site2_admin', 'site2', 'main_member', false ),
-			'site2 admin cannot edit user without sites'   => array( 'site2_admin', 'site2', 'orphan', false ),
-			'site2 admin cannot edit super admin'          => array( 'site2_admin', 'site2', 'super', false ),
-			'main site admin cannot edit main site member' => array( 'main_admin', 'main', 'main_member', false ),
-			'site2 user manager cannot edit site2 member'  => array( 'site2_manager', 'site2', 'site2_member', false ),
+			// Subsite administrators: in UM the users who belong to their site only; wp-admin is for network admins.
+			'site2 admin edits site2 member'              => array( 'site2_admin', 'site2', 'site2_member', true, false ),
+			'site2 admin edits another site2 admin (same level)' => array( 'site2_admin', 'site2', 'site2_admin2', true, false ),
+			'site2 admin cannot edit member of two sites' => array( 'site2_admin', 'site2', 'shared_member', false, false ),
+			'site2 admin cannot edit site3 admin via site2' => array( 'site2_admin', 'site2', 'site2_member_site3_admin', false, false ),
+			'site2 admin cannot edit site3 member'        => array( 'site2_admin', 'site2', 'site3_member', false, false ),
+			'site2 admin cannot edit main site member'    => array( 'site2_admin', 'site2', 'main_member', false, false ),
+			'site2 admin cannot edit user without sites'  => array( 'site2_admin', 'site2', 'orphan', false, false ),
+			'site2 admin cannot edit super admin'         => array( 'site2_admin', 'site2', 'super', false, false ),
+			'site2 admin cannot edit own site member from site3' => array( 'site2_admin', 'site3', 'site2_member', false, false ),
+			'main site admin edits main site member'      => array( 'main_admin', 'main', 'main_member', true, false ),
+			'main site admin cannot edit site2 member'    => array( 'main_admin', 'main', 'site2_member', false, false ),
+
+			// A custom role with `edit_users` of site2 (UM settings: can edit everyone).
+			'site2 user manager edits site2 member'       => array( 'site2_manager', 'site2', 'site2_member', true, false ),
+			'site2 user manager cannot edit site2 admin'  => array( 'site2_manager', 'site2', 'site2_admin', false, false ),
+			'site2 user manager cannot edit member of two sites' => array( 'site2_manager', 'site2', 'shared_member', false, false ),
 
 			// Members.
-			'site2 member cannot edit another site2 user'  => array( 'site2_member', 'site2', 'site2_admin', false ),
-			'guest cannot edit site2 member'               => array( 'guest', 'site2', 'site2_member', false ),
+			'site2 member cannot edit another site2 user' => array( 'site2_member', 'site2', 'site2_admin', false, false ),
+			'guest cannot edit site2 member'              => array( 'guest', 'site2', 'site2_member', false, false ),
 		);
+	}
+
+	/**
+	 * On multisite, the UM role settings of a role without `manage_options` narrow the subsite rule, the same as on
+	 * a single site: "Can edit other member accounts?" off → no editing and no moderation.
+	 *
+	 * @group ms-required
+	 */
+	public function test_multisite_um_role_settings_narrow_subsite_rule() {
+		$this->skipWithoutMultisite();
+		$this->create_network_fixture();
+
+		switch_to_blog( $this->sites['site2'] );
+		$this->update_role_meta( 'um_usermanager', array( '_um_can_edit_everyone' => 0 ) );
+		restore_current_blog();
+
+		$this->act_as_user( 'site2_manager', 'site2' );
+		$target_id = $this->user( 'site2_member' );
+
+		$this->assertFalse( UM()->common()->users()->can_current_user_edit_user( $target_id ), 'can_current_user_edit_user()' );
+		$this->assertFalse( UM()->common()->users()->can_current_user_moderate_user( $target_id ), 'can_current_user_moderate_user()' );
 	}
 
 	/**

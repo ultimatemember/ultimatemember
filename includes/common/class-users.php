@@ -445,13 +445,8 @@ class Users {
 	 * Checks whether the current user can change the Ultimate Member account status of the user.
 	 *
 	 * Status actions: approve, reject, reactivate, put as pending, resend activation, deactivate.
-	 * Everyone who can edit the user (see `can_current_user_edit_user()`) can change their status.
-	 *
-	 * Additionally, on multisite a subsite administrator (role with `edit_users` on the current site, without
-	 * `manage_network_users`) can change the status of a user who:
-	 * - is a member of the current site and of no other site in the network, because the account status is
-	 *   network-wide and affects the login on all sites;
-	 * - isn't a Super Admin and doesn't have higher privileges than the current user (see `is_more_privileged()`).
+	 * Everyone who can edit the user (see `can_current_user_edit_user()`) can change their status, including
+	 * subsite administrators on multisite (see `can_current_subsite_admin_manage_user()`).
 	 *
 	 * @since 2.15.0
 	 *
@@ -460,13 +455,7 @@ class Users {
 	 * @return bool
 	 */
 	public function can_current_user_moderate_user( $user_id ) {
-		$user_id = absint( $user_id );
-
-		if ( $this->can_current_user_edit_user( $user_id ) ) {
-			$can_moderate = true;
-		} else {
-			$can_moderate = $this->can_current_subsite_admin_moderate_user( $user_id );
-		}
+		$can_moderate = $this->can_current_user_edit_user( absint( $user_id ) );
 
 		/**
 		 * Filters whether the current user can change the Ultimate Member account status of the user.
@@ -492,7 +481,17 @@ class Users {
 	}
 
 	/**
-	 * Multisite rule of `can_current_user_moderate_user()` for subsite administrators.
+	 * Multisite rule for subsite administrators, used by `can_current_user_edit_user()` and so by
+	 * `can_current_user_moderate_user()`.
+	 *
+	 * WordPress maps `edit_users` / `edit_user` to `manage_network_users` on multisite, so only Super Admins pass
+	 * `current_user_can( 'edit_user', $user_id )`. A subsite administrator (role with `edit_users` on the current
+	 * site) can still edit and change the status of a user who:
+	 * - is a member of the current site and of no other site in the network, because the profile and the account
+	 *   status are network-wide and affect all sites;
+	 * - isn't a Super Admin and doesn't have higher privileges than the current user (see `is_more_privileged()`);
+	 * - is allowed by the UM role settings ("Can edit other member accounts?"), for roles without `manage_options`,
+	 *   the same as on a single site (see `map_caps_by_role()`).
 	 *
 	 * @since 2.15.0
 	 *
@@ -500,7 +499,7 @@ class Users {
 	 *
 	 * @return bool
 	 */
-	private function can_current_subsite_admin_moderate_user( $user_id ) {
+	private function can_current_subsite_admin_manage_user( $user_id ) {
 		if ( ! is_multisite() || ! $this->can_current_user_moderate_users() ) {
 			return false;
 		}
@@ -519,9 +518,13 @@ class Users {
 			return false;
 		}
 
-		// The account status is network-wide, so only the users who belong to this site only.
+		// The profile and the account status are network-wide, so only the users who belong to this site only.
 		$blogs = get_blogs_of_user( $user_id );
-		return 1 === count( $blogs ) && isset( $blogs[ $blog_id ] );
+		if ( 1 !== count( $blogs ) || ! isset( $blogs[ $blog_id ] ) ) {
+			return false;
+		}
+
+		return current_user_can( 'manage_options' ) || (bool) UM()->roles()->um_current_user_can( 'edit', $user_id );
 	}
 
 	/**
@@ -555,7 +558,12 @@ class Users {
 		 * plugins for this user (e.g. WooCommerce lets shop managers edit customers only). The plural
 		 * `edit_users` isn't checked on its own, because plugins grant it on the fly and restrict per user.
 		 */
-		return current_user_can( 'edit_user', $user_id );
+		if ( current_user_can( 'edit_user', $user_id ) ) {
+			return true;
+		}
+
+		// Multisite: subsite administrators edit the users who belong to their site only.
+		return $this->can_current_subsite_admin_manage_user( $user_id );
 	}
 
 	/**
