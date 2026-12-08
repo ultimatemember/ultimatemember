@@ -93,8 +93,9 @@ if ( ! class_exists( 'um\common\actions\Files' ) ) {
 					} elseif ( is_file( $file ) ) {
 						$fileatime = fileatime( $file );
 						if ( $fileatime && $fileatime < (int) $timestamp ) {
-							$result = wp_delete_file( $file );
-							if ( $result ) {
+							// `wp_delete_file()` returns the result since WordPress 6.7 only.
+							wp_delete_file( $file );
+							if ( ! file_exists( $file ) ) {
 								$removed_files[] = $file;
 							}
 						}
