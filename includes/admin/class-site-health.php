@@ -199,7 +199,7 @@ class Site_Health {
 		}
 
 		$result['description']  = '<p>' . esc_html( $text ) . '</p>';
-		$result['description'] .= '<p>' . esc_html__( 'This check samples TXT, JPG and PDF URLs in the upload root and one existing user directory. It does not certify every file, CDN route or authorized download. Avatars and cover photos may share this directory; do not block the whole directory without checking their delivery.', 'ultimate-member' ) . '</p>';
+		$result['description'] .= '<p>' . esc_html__( 'This check samples TXT, JPG and PDF URLs in the upload root and one existing user directory. It does not certify every file, CDN route or authorized download. Avatars and cover photos in this directory are served through Ultimate Member download links and keep working when direct access is blocked.', 'ultimate-member' ) . '</p>';
 		if ( $check['checked_at'] ) {
 			$result['description'] .= '<p>' . esc_html(
 				sprintf(

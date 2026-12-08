@@ -905,24 +905,62 @@ if ( ! class_exists( 'um\admin\core\Admin_Notices' ) ) {
 			);
 		}
 
-		/** Notify administrators using the same cached evidence as Site Health. */
+		/**
+		 * Notify administrators using the same cached evidence as Site Health.
+		 *
+		 * The notice can be dismissed when Ultimate Member can't fix the issue itself: on nginx and other non-Apache
+		 * servers, when the .htaccess file isn't writable (e.g. managed hosting), and when the check couldn't verify
+		 * the protection. Site Health keeps reporting the issue. Each state has its own key, so dismissing the
+		 * "could not verify" notice doesn't hide a later "access is open" one, and dismissals are reset once direct
+		 * access is blocked, so a later regression is reported again.
+		 */
 		public function upload_security() {
+			global $is_apache;
+
 			if ( ! current_user_can( 'manage_options' ) ) {
 				return;
 			}
-			$check = UM()->common()->upload_security()->get_result();
-			if ( ! in_array( $check['state'], array( 'exposed', 'unknown' ), true ) ) {
+
+			$checker = UM()->common()->upload_security();
+			$check   = $checker->get_result();
+			$keys    = array(
+				'exposed' => 'um_upload_security_exposed',
+				'unknown' => 'um_upload_security_unknown',
+			);
+
+			if ( 'blocked' === $check['state'] ) {
+				$hidden = get_option( 'um_hidden_admin_notices', array() );
+				if ( is_array( $hidden ) && array_intersect( $keys, $hidden ) ) {
+					update_option( 'um_hidden_admin_notices', array_values( array_diff( $hidden, $keys ) ) );
+				}
 				return;
 			}
-			$message = 'exposed' === $check['state']
-				? __( 'Ultimate Member: Direct access to upload test files is open. Private files may be accessible without download permission checks.', 'ultimate-member' )
-				: __( 'Ultimate Member could not verify upload protection. Review the check details in Site Health.', 'ultimate-member' );
+
+			if ( ! array_key_exists( $check['state'], $keys ) ) {
+				return;
+			}
+
+			$can_fix = $is_apache && $checker->can_write_htaccess();
+			$links   = array(
+				'<a href="' . esc_url( admin_url( 'site-health.php' ) ) . '">' . esc_html__( 'Review upload protection', 'ultimate-member' ) . '</a>',
+			);
+
+			if ( 'exposed' === $check['state'] ) {
+				$message = __( 'Ultimate Member: Direct access to upload test files is open. Private files may be accessible without download permission checks.', 'ultimate-member' );
+				if ( $can_fix ) {
+					$links[] = '<a href="' . esc_url( $checker->set_htaccess_url() ) . '">' . esc_html__( 'Add upload protection to .htaccess', 'ultimate-member' ) . '</a>';
+				}
+			} else {
+				$message = __( 'Ultimate Member could not verify upload protection. Review the check details in Site Health.', 'ultimate-member' );
+			}
+
 			$this->add_notice(
-				'um_upload_security',
+				$keys[ $check['state'] ],
 				array(
 					'class'       => 'exposed' === $check['state'] ? 'error' : 'notice-warning',
-					'message'     => '<p>' . esc_html( $message ) . ' <a href="' . esc_url( admin_url( 'site-health.php' ) ) . '">' . esc_html__( 'Review upload protection', 'ultimate-member' ) . '</a></p>',
-					'dismissible' => false,
+					'message'     => '<p>' . esc_html( $message ) . ' ' . implode( ' | ', $links ) . '</p>',
+					// One click fixes it on Apache with a writable .htaccess; otherwise the server owner has to.
+					'dismissible' => 'unknown' === $check['state'] || ! $can_fix,
 				)
 			);
 		}
