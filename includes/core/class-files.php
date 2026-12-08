@@ -766,6 +766,11 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				wp_send_json_error( __( 'Too many requests', 'ultimate-member' ) );
 			}
 
+			if ( ! is_user_logged_in() ) {
+				// The guest token is created only here, when a guest really uploads a file.
+				UM()->common()->guest()->get_guest_token( true );
+			}
+
 			$temp_dir = UM()->common()->filesystem()->get_user_temp_dir();
 			if ( empty( $temp_dir ) ) {
 				wp_send_json_error( __( 'Something went wrong with temp directory. Please try again.', 'ultimate-member' ) );
@@ -977,6 +982,11 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 		public function ajax_file_upload() {
 			if ( UM()->is_rate_limited( 'upload_file' ) ) {
 				wp_send_json_error( __( 'Too many requests', 'ultimate-member' ) );
+			}
+
+			if ( ! is_user_logged_in() ) {
+				// The guest token is created only here, when a guest really uploads a file.
+				UM()->common()->guest()->get_guest_token( true );
 			}
 
 			$temp_dir = UM()->common()->filesystem()->get_user_temp_dir();

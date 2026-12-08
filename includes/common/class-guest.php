@@ -34,19 +34,37 @@ if ( ! class_exists( 'um\common\Guest' ) ) {
 		private static $regenerated = false;
 
 		/**
+		 * Guest token validated or created in the current request.
+		 *
+		 * The cookie created in the current request isn't available in `$_COOKIE` until the next request,
+		 * so the token is cached here to make all the following calls in the same request use the same token.
+		 *
+		 * @var string|null
+		 */
+		private static $current_token = null;
+
+		/**
 		 * Guest constructor.
 		 */
 		public function __construct() {
-			add_action( 'um_core_loaded', array( &$this, 'set_guest_token' ) );
+			// The guest token isn't created on page load anymore. It's created lazily on the first file upload
+			// by a guest, see `get_guest_token( true )`. So bots and visitors who never upload files don't get
+			// the cookie, DB row and no-cache headers, and full-page caching keeps working.
 			add_action( 'wp_logout', array( &$this, 'flush_cookies' ) );
 			add_action( 'wp_login', array( &$this, 'flush_cookies' ) );
 		}
 
 		/**
+		 * Created the guest token on every page load for not logged-in users.
+		 *
+		 * @deprecated 2.15.0 The token is created only when a guest uploads a file. Use `get_guest_token( true )`.
+		 *
 		 * @return void
 		 * @throws RandomException
 		 */
 		public function set_guest_token() {
+			_deprecated_function( __METHOD__, '2.15.0', 'UM()->common()->guest()->get_guest_token( true )' );
+
 			if ( wp_doing_cron() || UM()->is_ajax() ) {
 				return;
 			}
@@ -71,24 +89,39 @@ if ( ! class_exists( 'um\common\Guest' ) ) {
 			self::insert_token( $guest_token );
 
 			// Set HTTP-only cookie
-			UM()::setcookie( self::$key, $guest_token, time() + self::$expiration, '/', false ); // 1-day expiry
+			UM()::setcookie( self::$key, $guest_token, time() + self::$expiration, '/' ); // 1-day expiry, `Secure` flag on HTTPS
+
+			self::$current_token = $guest_token;
 
 			return $guest_token;
 		}
 
 		/**
-		 * @return string|null
+		 * Get the current guest token.
+		 *
+		 * By default, it only reads and validates the existing token. The token is created only when `$create` is true,
+		 * that should be used only in places where a guest really needs it (file upload handlers).
+		 *
+		 * @since 2.15.0 Added `$create` argument.
+		 *
+		 * @param bool $create Whether to create a new token if there isn't a valid one. Default false.
+		 *
+		 * @return string|null Guest token or null if the user is logged in or there isn't a valid token.
 		 * @throws RandomException
 		 */
-		public function get_guest_token() {
+		public function get_guest_token( $create = false ) {
 			global $wpdb;
 
 			if ( is_user_logged_in() ) {
 				return null;
 			}
 
+			if ( ! is_null( self::$current_token ) ) {
+				return self::$current_token;
+			}
+
 			if ( ! isset( $_COOKIE[ self::$key ] ) ) {
-				return self::generate_token();
+				return $create ? self::generate_token() : null;
 			}
 
 			$guest_token = sanitize_text_field( $_COOKIE[ self::$key ] );
@@ -110,6 +143,10 @@ if ( ! class_exists( 'um\common\Guest' ) ) {
 			$is_invalid = ! $guest_data || $guest_data->ip_address !== $ip_address || $guest_data->user_agent !== $user_agent;
 
 			if ( $is_invalid ) {
+				if ( ! $create ) {
+					return null;
+				}
+
 				// If we haven't already attempted recovery in this request, reset cookie and issue a fresh token.
 				if ( ! self::$regenerated ) {
 					self::$regenerated = true;
@@ -121,6 +158,8 @@ if ( ! class_exists( 'um\common\Guest' ) ) {
 				return null;
 			}
 
+			self::$current_token = $guest_token;
+
 			return $guest_token;
 		}
 
@@ -130,7 +169,7 @@ if ( ! class_exists( 'um\common\Guest' ) ) {
 		public static function set_download_attempts() {
 			global $wpdb;
 
-			$guest_token = sanitize_text_field( $_COOKIE[ self::$key ] );
+			$guest_token = UM()->common()->guest()->get_guest_token();
 			if ( empty( $guest_token ) ) {
 				return;
 			}
@@ -158,7 +197,7 @@ if ( ! class_exists( 'um\common\Guest' ) ) {
 		public static function check_excessive_downloads() {
 			global $wpdb;
 
-			$guest_token = sanitize_text_field( $_COOKIE[ self::$key ] );
+			$guest_token = UM()->common()->guest()->get_guest_token();
 			if ( empty( $guest_token ) ) {
 				return null;
 			}
@@ -190,6 +229,12 @@ if ( ! class_exists( 'um\common\Guest' ) ) {
 		 * @return void
 		 */
 		public function flush_cookies() {
+			self::$current_token = null;
+
+			if ( ! isset( $_COOKIE[ self::$key ] ) ) {
+				return;
+			}
+
 			UM()::setcookie( self::$key, false, 0, '/' );
 		}
 
