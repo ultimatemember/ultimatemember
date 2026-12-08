@@ -648,6 +648,52 @@ if ( ! class_exists( 'um\core\Roles_Capabilities' ) ) {
 
 
 		/**
+		 * UM role settings for a role that has no UM settings saved yet, based on its WordPress capabilities.
+		 *
+		 * Used to prefill the role screen (Ultimate Member > User Roles > Edit), so that saving a role added by
+		 * another plugin (e.g. with User Role Editor) for the first time keeps the user management rights the role
+		 * already has: "Can edit other member accounts?" follows `edit_users`, "Can delete other members?" follows
+		 * `delete_users`. Only the capabilities stored in the role are visible here; capabilities granted on the fly
+		 * by `user_has_cap` filters (e.g. WooCommerce gives shop managers `edit_users`) are not.
+		 *
+		 * @since 2.15.0
+		 *
+		 * @param string $role_id Role ID.
+		 *
+		 * @return array UM role settings (`_um_` prefixed keys).
+		 */
+		public function get_default_role_meta_from_caps( $role_id ) {
+			$role = get_role( $role_id );
+
+			$meta = array(
+				'_um_can_edit_everyone'   => ( $role && $role->has_cap( 'edit_users' ) ) ? 1 : 0,
+				'_um_can_delete_everyone' => ( $role && $role->has_cap( 'delete_users' ) ) ? 1 : 0,
+			);
+
+			/**
+			 * Filters the UM role settings used for a role that has no UM settings saved yet.
+			 *
+			 * @param {array}  $meta    UM role settings based on the role capabilities.
+			 * @param {string} $role_id Role ID.
+			 *
+			 * @return {array} UM role settings.
+			 *
+			 * @since 2.15.0
+			 * @hook um_default_role_meta_from_caps
+			 *
+			 * @example <caption>Let WooCommerce shop managers edit other members (WooCommerce grants `edit_users` on the fly).</caption>
+			 * function my_um_default_role_meta_from_caps( $meta, $role_id ) {
+			 *     if ( 'shop_manager' === $role_id ) {
+			 *         $meta['_um_can_edit_everyone'] = 1;
+			 *     }
+			 *     return $meta;
+			 * }
+			 * add_filter( 'um_default_role_meta_from_caps', 'my_um_default_role_meta_from_caps', 10, 2 );
+			 */
+			return apply_filters( 'um_default_role_meta_from_caps', $meta, $role_id );
+		}
+
+		/**
 		 * Get role data.
 		 *
 		 * @param int $role_id Role ID.
