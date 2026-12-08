@@ -2,6 +2,33 @@
 
 = 2.15.0 December xx, 2026 =
 
+* Enhancements:
+
+  - Added: Site Health test "Ultimate Member upload access". It checks in the background if TXT, JPG and PDF test files in the Ultimate Member upload directory (root and one user directory) are directly accessible, can be re-run manually and, on Apache, can add the `deny from all` rule to the uploads .htaccess file.
+  - Added: Upload protection setup instructions for Apache and NGINX in wp-admin > Ultimate Member > Settings > Access > Other.
+  - Added: Admin notices when Ultimate Member uploads are directly accessible or the upload protection can't be verified. The notice is dismissible when Ultimate Member can't fix the issue itself.
+  - Added: Admin notice about outdated overridden templates. The outdated templates check result is cached in a transient.
+  - Added: Guest token system for files uploaded by not logged-in users (new DB tables `{prefix}um_guest_tokens` and `{prefix}um_guest_download_attempts`). The guest token is created lazily on the first guest upload, guest downloads are rate limited.
+  - Added: New routing for temporary uploaded files (`um-temp/...`) and secure download permalinks with the file name and extension (`um-download/.../{filename}.{ext}`) for profile photo, cover photo and file|image fields.
+  - Added: Scheduled cleanup of the temp folder and of the expired guest tokens and download attempts. Empty temp folders are removed when the `um_flush_temp_folder` action runs.
+  - Added: Sync of DB tables and rewrite rules after the plugin update (also for updates not made through wp-admin). Uses the `um_version_upgrade_lock` transient as a lock.
+  - Added: `UM()::setcookie()` method. It's used for all Ultimate Member cookies.
+  - Added: User moderation functions `UM()->common()->users()->can_current_user_moderate_users()`, `UM()->common()->users()->can_current_user_moderate_user()`, `UM()->common()->users()->can_current_user_delete_user()` and `\um\common\Users::is_more_privileged()`.
+  - Added: `UM()->roles()->get_default_role_meta_from_caps()` method. "Can edit other member accounts?" and "Can delete other member accounts?" role settings are pre-filled based on the role's `edit_users` and `delete_users` capabilities when the role has no saved Ultimate Member settings.
+  - Added: Filesystem methods `UM()->common()->filesystem()->get_basedir()`, `get_baseurl()`, `get_tempdir()`, `get_tempurl()`, `get_user_uploads_dir()`, `get_user_uploads_url()`, `get_user_temp_dir()`, `get_user_temp_url()`, `get_file_by_hash()`, `is_file_author()`, `get_temp_file_url()`, `UM()->common()->filesystem()::file_mimes()`, `::remove_file()`, `::get_wp_filesystem()`.
+  - Added: Filter hooks `um_base_upload_directory`, `um_upload_basedir`, `um_upload_temp_dir`, `um_upload_baseurl`, `um_upload_temp_url`, `um_user_uploads_url`, `um_user_temp_dir`, `um_user_temp_url`, `um_allowed_default_image_types`, `um_allowed_default_image_mimes`, `um_allowed_default_file_types`, `um_upload_file_mimes_list`, `um_upload_allowed_file_mimes`, `um_file_metadata`, `um_is_file_author`, `um_filesystem_url_has_timestamp`, `um_filesystem_no_cache`, `um_filesystem_caching_period`.
+  - Added: Filter hooks `um_flush_temp_folder_scheduled_action_interval`, `um_flush_guest_tokens_scheduled_action_interval`, `um_guest_tokens_ttl_days`, `um_guest_download_attempts_ttl_days`, `um_guest_download_attempts_limit`, `um_guest_download_attempts_limit_interval`.
+  - Added: Filter hooks `um_user_privileged_capabilities`, `um_can_current_user_moderate_user`, `um_default_role_meta_from_caps`, `um_setcookie_flush_buffers`.
+  - Added: Action hooks `um_version_upgraded` and `um_setcookie_headers_sent`.
+  - Added: 3rd parameter `$ignore_global` to the `um_late_escaping_allowed_tags` filter hook.
+  - Added: JS hooks `um_new_modal_before_uploaders_init`, `um_crop_image_context`, `um-field-image-remove-confirm-text`, `um_uploader_file_row_removed`, `um_uploader_after_file_row_removed`, `um_uploader_empty_file_row_removed`.
+  - Added: Cache-control headers for file and image downloads. The timestamp isn't added to the file URLs by default.
+  - Updated: File uploads use `WP_Filesystem_Direct` to avoid the FTP credentials prompt and PHP fatal errors.
+  - Updated: `um_get_predefined_page_id()` returns an integer page ID or `false`.
+  - Updated: Email templates buttons are `inline-block` with constrained width.
+  - Updated: WordPress 7.2 compatibility. Replaced `jQuery.isNumeric()` (removed in jQuery 4.0).
+  - Added: PHPUnit integration tests (wp-env) and the GitHub Actions workflow for them.
+
 * Bugfixes:
 
   - Fixed: Contributor+ stored XSS via the photo modal (Reported by Dmitrii Ignatyev and WPScan team). Updated frontend scripts to prevent XSS.
@@ -15,6 +42,41 @@
   - Fixed: Administrator can log in as another administrator. User switching to users with the `manage_options` capability on the current site (or on any other site of the network on multisite installations) is no longer allowed. Only super administrators can switch to subsite administrators on multisite installations.
   - Fixed: Subsite administrator can edit (or change status) any other network user from the whole network on multisite installations (Reported by Muni Nitish Kumar Yaddala and WPScan team). Added WordPress native capability 'edit_user' condition to check if the current user can edit the user.
   - Fixed: Subsite administrator can delete any other network user from the whole network on multisite installations (WPScan team). Added WordPress native capability 'delete_user' condition to check if the current user can delete the user.
+  - Fixed: Users with the `edit_users` capability can edit more privileged users. The `edit_user` and `delete_user` capabilities are denied for the more privileged users.
+  - Fixed: Subsite administrators couldn't moderate members of their own site on multisite installations.
+  - Fixed: Super Admin checks on sites without a role and bulk actions capability checks in wp-admin > Users.
+  - Fixed: Capability checks on self-edit and self-delete. The Account > Delete Account tab is displayed only when the role can delete its own account.
+  - Fixed: Profile fields of private profiles are displayed in the member directory cards.
+  - Fixed: Photo downloads of private users. Photo visibility is checked by role, profile visibility is checked for other uploaded files.
+  - Fixed: Cover photo size in the member directory.
+  - Fixed: User cache wasn't cleared when a role is added or removed.
+  - Fixed: PHP warning about undefined `$form_id`.
+  - Fixed: Invalid settings fields are skipped during filtering.
+  - Fixed: Allowed `<small>` HTML tag in the allowed markup and normalized HTML whitespace in the AJAX output.
+  - Fixed: Upload modal button CSS.
+  - Fixed: `wp_upload_dir()` error check and guard for the empty Ultimate Member upload directory.
+  - Fixed: Guest cookie is flushed with the root path after login.
+
+* Templates Requiring Update:
+
+  - email/approved_email.php
+  - email/changedaccount_email.php
+  - email/changedpw_email.php
+  - email/checkmail_email.php
+  - email/resetpw_email.php
+  - email/welcome_email.php
+
+* Deprecated:
+
+  - Deprecated: Functions `um_is_file_owner()`, `um_is_temp_file()`, `um_is_temp_upload()`, `um_is_temp_image()`.
+  - Deprecated: `UM()->files()->delete_file()` method. Use `wp_delete_file()` instead.
+  - Deprecated: `UM()->password()->setcookie()` method. Use `UM()::setcookie()` instead.
+  - Deprecated: `UM()->uploader()->unique_filename()` method. Use `wp_unique_filename()` instead.
+  - Deprecated: `UM()->uploader()->move_temporary_files()` method. Use `UM()->common()->filesystem()::get_wp_filesystem()->move()` instead.
+  - Deprecated: `UM()->uploader()->delete_existing_file()`, `UM()->uploader()->remove_unused_uploads()`, `UM()->uploader()->profile_photo()`, `UM()->uploader()->cover_photo()` methods.
+  - Deprecated: Hooks `um_user_pre_updating_files_array`, `um_filter_avatar_cache_time`, `um_after_move_temporary_files`.
+  - Removed: AJAX actions `um_remove_file` and `um_resize_image`. Replaced by `um_delete_temp_file` and `um_crop_image`.
+  - Removed: `UM()->validation()->validate_files()` method.
 
 * Note: Cached and optimized/minified assets(JS/CSS) must be flushed/re-generated after the upgrade *
 
