@@ -1,6 +1,6 @@
 ﻿== Changelog ==
 
-= 2.15.0 December xx, 2026 =
+= 2.15.0 December 09, 2026 =
 
 * Enhancements:
 
