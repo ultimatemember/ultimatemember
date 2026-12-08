@@ -516,7 +516,9 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				wp_send_json_error( __( 'Unknown file.', 'ultimate-member' ) );
 			}
 
-			if ( ! wp_delete_file( $file_path ) ) {
+			// `wp_delete_file()` returns the result since WordPress 6.7 only, so check that the file is gone.
+			wp_delete_file( $file_path );
+			if ( file_exists( $file_path ) ) {
 				wp_send_json_error( __( 'Cannot remove file from server.', 'ultimate-member' ) );
 			}
 
