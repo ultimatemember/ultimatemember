@@ -272,24 +272,29 @@ class Upload_Security {
 	 * @return array
 	 */
 	private function probe( $directory, $url, $extension ) {
-		$name   = 'um-access-check-' . wp_generate_uuid4() . '.' . $extension;
-		$path   = trailingslashit( $directory ) . $name;
-		$marker = 'um-access-check:' . wp_generate_uuid4();
-		$result = array(
+		$name       = 'um-access-check-' . wp_generate_uuid4() . '.' . $extension;
+		$path       = trailingslashit( $directory ) . $name;
+		$marker     = 'um-access-check:' . wp_generate_uuid4();
+		$result     = array(
 			'state'  => 'unknown',
 			'code'   => 0,
 			'reason' => 'write_failed',
 		);
-		$handle = @fopen( $path, 'x' );
-		if ( false === $handle ) {
+		$filesystem = UM()->common()->filesystem()::get_wp_filesystem();
+		// The name is random, but never overwrite an existing file.
+		if ( $filesystem->exists( $path ) ) {
+			return $result;
+		}
+		if ( ! $filesystem->put_contents( $path, $marker, FS_CHMOD_FILE ) ) {
+			// Remove a partially written file.
+			if ( $filesystem->exists( $path ) && ! $filesystem->delete( $path ) ) {
+				$result['cleanup_failed'] = true;
+			}
 			return $result;
 		}
 
 		try {
-			$written = fwrite( $handle, $marker );
-			fclose( $handle );
-			$handle = null;
-			if ( strlen( $marker ) !== $written || ! is_file( $path ) ) {
+			if ( $marker !== $filesystem->get_contents( $path ) ) {
 				return $result;
 			}
 			// Only administrator-configured upload URLs; never follow redirects or send credentials.
@@ -311,10 +316,7 @@ class Upload_Security {
 			}
 			$result = self::classify_response( $response, $marker );
 		} finally {
-			if ( is_resource( $handle ) ) {
-				fclose( $handle );
-			}
-			if ( ! @unlink( $path ) ) {
+			if ( ! $filesystem->delete( $path ) ) {
 				$result['cleanup_failed'] = true;
 			}
 		}
@@ -392,9 +394,10 @@ class Upload_Security {
 				global $is_apache;
 				// .htaccess is only honored by Apache (and LiteSpeed, which WordPress also reports as Apache); skip the read on nginx/IIS.
 				if ( $is_apache ) {
-					$htaccess = trailingslashit( $base ) . '.htaccess';
-					if ( is_readable( $htaccess ) ) {
-						$rules                   = file_get_contents( $htaccess, false, null, 0, 65536 );
+					$htaccess   = trailingslashit( $base ) . '.htaccess';
+					$filesystem = UM()->common()->filesystem()::get_wp_filesystem();
+					if ( $filesystem->is_readable( $htaccess ) ) {
+						$rules                   = (string) $filesystem->get_contents( $htaccess );
 						$result['htaccess_rule'] = (bool) preg_match( '/^\s*(?:deny\s+from\s+all|require\s+all\s+denied)\s*(?:#.*)?$/mi', $rules );
 					}
 				}
