@@ -364,9 +364,9 @@ class Upload_Security {
 	}
 
 	/**
-	 * Runs the upload access check, unless a recent run holds the lock.
+	 * Runs the upload access check, unless another check is running.
 	 *
-	 * A short-lived lock prevents overlapping manual and cron probes.
+	 * A short-lived lock prevents overlapping manual and cron probes. It's released when the check is done.
 	 *
 	 * @since 2.15.0
 	 *
@@ -446,6 +446,9 @@ class Upload_Security {
 			}
 		} finally {
 			update_option( self::OPTION, $result, false );
+			// The lock only prevents overlapping checks: a manual "Check upload protection again" right after a
+			// check (e.g. after changing the server configuration) must run a new check, not return this result.
+			delete_transient( self::LOCK );
 		}
 		return $result;
 	}
