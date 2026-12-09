@@ -173,11 +173,18 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$match = null;
 				}
 				$arr['url_target'] = isset( $arr['url_target'] ) ? $arr['url_target'] : '_blank';
+
+				// The link contains only an icon, and tipsy removes its title attribute, so the link needs an accessible name of its own.
+				$aria_label = $arr['title'];
+				if ( '_blank' === $arr['url_target'] ) {
+					// translators: %s - social network name, e.g. Facebook.
+					$aria_label = sprintf( __( '%s (opens in a new tab)', 'ultimate-member' ), $arr['title'] );
+				}
 				?>
 
 				<a href="<?php echo esc_url( um_filtered_social_link( $k, $match ) ); ?>"
 				style="background: <?php echo esc_attr( $arr['color'] ); ?>;" target="<?php echo esc_attr( $arr['url_target'] ); ?>" class="um-tip-n"
-				title="<?php echo esc_attr( $arr['title'] ); ?>"><i class="<?php echo esc_attr( $arr['icon'] ); ?>"></i></a>
+				title="<?php echo esc_attr( $arr['title'] ); ?>" aria-label="<?php echo esc_attr( $aria_label ); ?>"><i class="<?php echo esc_attr( $arr['icon'] ); ?>" aria-hidden="true"></i></a>
 
 				<?php
 			}
@@ -771,7 +778,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 			$output .= '<div class="um-field-label">';
 
 			if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'off' !== $this->field_icons && ( 'label' === $this->field_icons || true === $this->viewing ) ) {
-				$output .= '<div class="um-field-label-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-label="' . esc_attr( $label ) . '"></i></div>';
+				$output .= '<div class="um-field-label-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 			}
 
 			$fields_without_metakey = UM()->builtin()->get_fields_without_metakey();
@@ -2439,7 +2446,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$output .= '<div class="um-field-area">';
 
 					if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 					}
 
 					$field_name  = $key . $form_suffix;
@@ -2473,7 +2480,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$output .= '<div class="um-field-area">';
 
 					if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 					}
 
 					$field_name  = $key . $form_suffix;
@@ -2506,7 +2513,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$output .= '<div class="um-field-area">';
 
 					if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 					}
 
 					$number_limit = '';
@@ -2548,7 +2555,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 						$output .= '<div class="um-field-area">';
 
 						if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-							$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+							$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 						}
 
 						$field_name  = $key . $form_suffix;
@@ -2586,7 +2593,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 							$output .= '<div class="um-field-area">';
 
 							if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-								$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+								$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 							}
 
 							$field_name  = $key . $form_suffix;
@@ -2631,7 +2638,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 						$output .= '<div class="um-field-area">';
 
 						if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-							$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+							$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 						}
 
 						$name = $key . $form_suffix;
@@ -2677,7 +2684,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 							$output .= '<div class="um-field-area">';
 
 							if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-								$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+								$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 							}
 
 							$name = $key . $form_suffix;
@@ -2725,7 +2732,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$output .= '<div class="um-field-area">';
 
 					if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 					}
 
 					$field_name  = $key . $form_suffix;
@@ -2754,7 +2761,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$output .= '<div class="um-field-area">';
 
 					if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 					}
 
 					// Normalize date format.
@@ -2801,7 +2808,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$output .= '<div class="um-field-area">';
 
 					if ( ! empty( $data['icon'] ) && isset( $this->field_icons ) && 'field' === $this->field_icons ) {
-						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 					}
 
 					$field_name  = $key . $form_suffix;
@@ -3350,7 +3357,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 
 					$output .= '<div class="um-field-area ' . ( $has_icon ? 'um-field-area-has-icon' : '' ) . ' ">';
 					if ( $has_icon ) {
-						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 					}
 
 					$options                      = array();
@@ -3621,7 +3628,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 
 					$output .= '<div class="um-field-area ' . ( $has_icon ? 'um-field-area-has-icon' : '' ) . ' ">';
 					if ( $has_icon ) {
-						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '"></i></div>';
+						$output .= '<div class="um-field-icon"><i class="' . esc_attr( $data['icon'] ) . '" aria-hidden="true"></i></div>';
 					}
 
 					$output .= '<select  ' . $disabled . ' multiple="multiple" name="' . esc_attr( $field_name ) . '[]" id="' . esc_attr( $field_id ) . '" data-maxsize="' . esc_attr( $max_selections ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" class="' . $this->get_class( $key, $data, $class ) . '" style="width: 100%" data-placeholder="' . esc_attr( $placeholder ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '>';
@@ -5087,7 +5094,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 
 				if ( ! empty( $row_array['icon'] ) ) {
 					$css_icon_color = ! empty( $row_array['icon_color'] ) ? 'color: ' . esc_attr( $row_array['icon_color'] ) . ';' : '';
-					$output        .= '<span class="um-row-heading-icon" style="' . esc_attr( $css_icon_color ) . '"><i class="' . esc_attr( $row_array['icon'] ) . '"></i></span>';
+					$output        .= '<span class="um-row-heading-icon" style="' . esc_attr( $css_icon_color ) . '"><i class="' . esc_attr( $row_array['icon'] ) . '" aria-hidden="true"></i></span>';
 				}
 
 				if ( ! empty( $row_array['heading_text'] ) ) {
