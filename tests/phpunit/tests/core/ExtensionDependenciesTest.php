@@ -11,6 +11,9 @@
  * - Online before 2.3.0 use the legacy structure (`UM()->Online()->is_online()`, `UM()->Online()->common()`
  *   without `user()`), while the Online integrations of Messaging and Friends call
  *   `UM()->Online()->common()->user()` introduced in 2.3.0 when the `UM_Online` class exists.
+ * - Private Messages before 2.5.0 and Friends before 2.4.0 rely on Online before 2.3.0 for the online
+ *   status in conversations and the `[ultimatemember_friends_online]` shortcode (the hooks were removed
+ *   from Online 2.3.0, the integrations were moved to these extensions).
  *
  * @package UM\Tests
  */
@@ -50,6 +53,8 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$notifications = 'Ultimate Member - Real-time Notifications';
 		$bbpress       = 'Ultimate Member - bbPress';
 		$online        = 'Ultimate Member - Online';
+		$messaging     = 'Ultimate Member - Private Messages';
+		$friends       = 'Ultimate Member - Friends';
 
 		return array(
 			'notifications 2.3.8 is outdated'   => array( 'notifications', $notifications, '2.3.8', true ),
@@ -62,6 +67,10 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'online 2.2.2 is outdated'          => array( 'online', $online, '2.2.2', true ),
 			'online 2.3.0 is compatible'        => array( 'online', $online, '2.3.0', false ),
 			'online 2.3.1 is compatible'        => array( 'online', $online, '2.3.1', false ),
+			'messaging 2.4.2 is outdated'       => array( 'messaging', $messaging, '2.4.2', true ),
+			'messaging 2.5.0 is compatible'     => array( 'messaging', $messaging, '2.5.0', false ),
+			'friends 2.3.4 is outdated'         => array( 'friends', $friends, '2.3.4', true ),
+			'friends 2.4.0 is compatible'       => array( 'friends', $friends, '2.4.0', false ),
 		);
 	}
 }
