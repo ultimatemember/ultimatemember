@@ -3,8 +3,8 @@ Author URI: https://ultimatemember.com/
 Plugin URI: https://ultimatemember.com/
 Contributors: ultimatemember, champsupertramp, nsinelnikov
 Tags: community, member, membership, user-profile, user-registration
-Requires PHP: 7.0
-Requires at least: 6.2
+Requires PHP: 7.2
+Requires at least: 6.9
 Tested up to: 7.2
 Stable tag: 2.15.0
 License: GPLv3

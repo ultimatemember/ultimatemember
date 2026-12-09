@@ -1,6 +1,6 @@
 # Ultimate Member – notes for Claude and contributors
 
-WordPress plugin (`ultimate-member.php`, PHP ≥ 7.0, WP ≥ 6.2). Main code lives in `includes/`;
+WordPress plugin (`ultimate-member.php`, PHP ≥ 7.2, WP ≥ 6.9). Main code lives in `includes/`;
 the `UM()` singleton (`includes/class-init.php`) lazily creates services such as `UM()->roles()`,
 `UM()->user()`, `UM()->options()`, `UM()->common()->users()`.
 
@@ -25,7 +25,7 @@ npm run test:env:stop                       # stop containers (test:env:destroy 
 - PHPUnit + Yoast Polyfills are installed **inside the container** from `tests/phpunit/composer.json`, so
   they always match the container PHP. Do not add them to the root `composer.json`.
 - `includes/lib/` (Action Scheduler etc.) comes from the root `composer install --no-dev`; it must exist.
-- CI: `.github/workflows/phpunit.yml` runs the same commands on PHP 7.4 + WP 6.2 and PHP 8.4 + latest WP.
+- CI: `.github/workflows/phpunit.yml` runs the same commands on PHP 7.4 + WP 6.9 and PHP 8.4 + latest WP.
 
 ### Layout
 
@@ -61,7 +61,7 @@ npm run test:env:stop                       # stop containers (test:env:destroy 
 - A confirmed bug that is not fixed in the same change gets a failing test tagged `@group known-bug`
   (excluded by default in `phpunit.xml.dist`). The fix removes the tag.
 - Keep the suite fast (well under 2 minutes): no external HTTP, no `sleep()`.
-- Code must stay PHP 7.0 compatible (`phpcs.xml` has PHPCompatibilityWP); tests need PHP ≥ 7.4.
+- Code must stay PHP 7.2 compatible (`phpcs.xml` has PHPCompatibilityWP); tests need PHP ≥ 7.4.
 
 ## Coding standards
 
