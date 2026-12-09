@@ -3,6 +3,12 @@
  * Extension compatibility (2.15.0): extension versions that must not run with this core version are asked
  * to be updated.
  *
+ * - ForumWP before 2.2.0 and JobBoardWP before 1.1.0 contain the integrations with other extensions, which were
+ *   moved to these extensions (Real-time Notifications 2.4.0, Profile Completeness 2.4.0, Social Activity 2.5.0,
+ *   Private Messages 2.5.0, User Bookmarks 2.2.0, Verified Users 2.3.0). Old ForumWP/JobBoardWP with the new
+ *   extensions register the same features twice, new ForumWP/JobBoardWP with the old extensions silently lose
+ *   them (e.g. the "complete profile to create ForumWP topics/replies" restriction of Profile Completeness, the
+ *   JobBoardWP bookmarks button and the "only verified users can apply for jobs" restriction).
  * - Real-time Notifications before 2.4.0 store the profile photo URL from `get_avatar()`, which is a secure
  *   download link with a nonce since 2.15.0.
  * - bbPress before 2.2.0 use the legacy structure (`UM()->bbPress_API()`), while the bbPress integrations
@@ -52,6 +58,12 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 	 * @return array
 	 */
 	public function data_extension_versions() {
+		$forumwp       = 'Ultimate Member - ForumWP';
+		$jobboardwp    = 'Ultimate Member - JobBoardWP';
+		$profilec      = 'Ultimate Member - Profile Completeness';
+		$activity      = 'Ultimate Member - Social Activity';
+		$bookmarks     = 'Ultimate Member - User Bookmarks';
+		$verified      = 'Ultimate Member - Verified Users';
 		$notifications = 'Ultimate Member - Real-time Notifications';
 		$bbpress       = 'Ultimate Member - bbPress';
 		$online        = 'Ultimate Member - Online';
@@ -60,6 +72,18 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$terms         = 'Ultimate Member - Terms & Conditions';
 
 		return array(
+			'forumwp 2.1.9 is outdated'         => array( 'forumwp', $forumwp, '2.1.9', true ),
+			'forumwp 2.2.0 is compatible'       => array( 'forumwp', $forumwp, '2.2.0', false ),
+			'jobboardwp 1.0.9 is outdated'      => array( 'jobboardwp', $jobboardwp, '1.0.9', true ),
+			'jobboardwp 1.1.0 is compatible'    => array( 'jobboardwp', $jobboardwp, '1.1.0', false ),
+			'profilec 2.3.2 is outdated'        => array( 'profile-completeness', $profilec, '2.3.2', true ),
+			'profilec 2.4.0 is compatible'      => array( 'profile-completeness', $profilec, '2.4.0', false ),
+			'activity 2.4.0 is outdated'        => array( 'social-activity', $activity, '2.4.0', true ),
+			'activity 2.5.0 is compatible'      => array( 'social-activity', $activity, '2.5.0', false ),
+			'bookmarks 2.1.6 is outdated'       => array( 'user-bookmarks', $bookmarks, '2.1.6', true ),
+			'bookmarks 2.2.0 is compatible'     => array( 'user-bookmarks', $bookmarks, '2.2.0', false ),
+			'verified 2.2.6 is outdated'        => array( 'verified-users', $verified, '2.2.6', true ),
+			'verified 2.3.0 is compatible'      => array( 'verified-users', $verified, '2.3.0', false ),
 			'notifications 2.3.8 is outdated'   => array( 'notifications', $notifications, '2.3.8', true ),
 			'notifications 2.3.9 is outdated'   => array( 'notifications', $notifications, '2.3.9', true ),
 			'notifications 2.4.0 is compatible' => array( 'notifications', $notifications, '2.4.0', false ),
