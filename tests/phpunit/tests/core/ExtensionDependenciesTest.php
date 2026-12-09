@@ -14,6 +14,8 @@
  * - Private Messages before 2.5.0 and Friends before 2.4.0 rely on Online before 2.3.0 for the online
  *   status in conversations and the `[ultimatemember_friends_online]` shortcode (the hooks were removed
  *   from Online 2.3.0, the integrations were moved to these extensions).
+ * - Terms & Conditions before 2.3.0 save the registration form settings without sanitizing (bypassing the
+ *   `um_form_meta_map` filter) and output them unescaped; 2.3.0 is the version aligned with this core.
  *
  * @package UM\Tests
  */
@@ -55,6 +57,7 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$online        = 'Ultimate Member - Online';
 		$messaging     = 'Ultimate Member - Private Messages';
 		$friends       = 'Ultimate Member - Friends';
+		$terms         = 'Ultimate Member - Terms & Conditions';
 
 		return array(
 			'notifications 2.3.8 is outdated'   => array( 'notifications', $notifications, '2.3.8', true ),
@@ -71,6 +74,9 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'messaging 2.5.0 is compatible'     => array( 'messaging', $messaging, '2.5.0', false ),
 			'friends 2.3.4 is outdated'         => array( 'friends', $friends, '2.3.4', true ),
 			'friends 2.4.0 is compatible'       => array( 'friends', $friends, '2.4.0', false ),
+			'terms 2.2.0 is outdated'           => array( 'terms-conditions', $terms, '2.2.0', true ),
+			'terms 2.3.0 is compatible'         => array( 'terms-conditions', $terms, '2.3.0', false ),
+			'terms 2.3.1 is compatible'         => array( 'terms-conditions', $terms, '2.3.1', false ),
 		);
 	}
 }
