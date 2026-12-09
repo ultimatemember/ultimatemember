@@ -273,6 +273,26 @@ if ( ! class_exists( 'um\admin\core\Admin_Metabox' ) ) {
 			 * ?>
 			 */
 			do_action( 'um_admin_custom_restrict_content_metaboxes', $post_id, $post );
+
+			/**
+			 * Fires to save UM custom metabox rendered via `UM()->metabox()->load_metabox_custom()` function.
+			 *
+			 * Note: Use this hook instead of `um_admin_custom_restrict_content_metaboxes` for saving the custom metabox data.
+			 * That hook is also fired without arguments when the "Ultimate Member: Content Restriction" metabox is added.
+			 *
+			 * @param {int}     $post_id Post ID.
+			 * @param {WP_Post} $post    Post object.
+			 *
+			 * @since 2.15.0
+			 * @hook um_admin_save_custom_metabox
+			 *
+			 * @example <caption>Make some action during save UM custom metabox.</caption>
+			 * function my_admin_save_custom_metabox( $post_id, $post ) {
+			 *     // your code here
+			 * }
+			 * add_action( 'um_admin_save_custom_metabox', 'my_admin_save_custom_metabox', 10, 2 );
+			 */
+			do_action( 'um_admin_save_custom_metabox', $post_id, $post );
 		}
 
 
