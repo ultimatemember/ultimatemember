@@ -1,8 +1,13 @@
 <?php
 /**
- * Extension compatibility (2.15.0): Real-time Notifications before 2.4.0 store the profile photo URL from
- * `get_avatar()`, which is a secure download link with a nonce since 2.15.0, so they must not run with this
- * core version and are asked to be updated.
+ * Extension compatibility (2.15.0): extension versions that must not run with this core version are asked
+ * to be updated.
+ *
+ * - Real-time Notifications before 2.4.0 store the profile photo URL from `get_avatar()`, which is a secure
+ *   download link with a nonce since 2.15.0.
+ * - bbPress before 2.2.0 use the legacy structure (`UM()->bbPress_API()`), while the bbPress integrations
+ *   of Real-time Notifications, Social Activity, myCRED and Profile Completeness require the `UM_bbPress`
+ *   class introduced in 2.2.0.
  *
  * @package UM\Tests
  */
@@ -16,13 +21,15 @@
 class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 
 	/**
-	 * @dataProvider data_notifications_versions
+	 * @dataProvider data_extension_versions
 	 *
-	 * @param string $ext_version Notifications extension version.
+	 * @param string $ext_key     Extension key in `UM()->dependencies()->ext_required_version`.
+	 * @param string $ext_title   Extension title.
+	 * @param string $ext_version Extension version.
 	 * @param bool   $is_outdated Whether the core asks to update the extension.
 	 */
-	public function test_notifications_required_version( $ext_version, $is_outdated ) {
-		$message = UM()->dependencies()->compare_versions( '2.15.0', $ext_version, 'notifications', 'Ultimate Member - Real-time Notifications' );
+	public function test_extension_required_version( $ext_key, $ext_title, $ext_version, $is_outdated ) {
+		$message = UM()->dependencies()->compare_versions( '2.15.0', $ext_version, $ext_key, $ext_title );
 
 		if ( $is_outdated ) {
 			$this->assertIsString( $message );
@@ -36,12 +43,18 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 	/**
 	 * @return array
 	 */
-	public function data_notifications_versions() {
+	public function data_extension_versions() {
+		$notifications = 'Ultimate Member - Real-time Notifications';
+		$bbpress       = 'Ultimate Member - bbPress';
+
 		return array(
-			'2.3.8 is outdated'   => array( '2.3.8', true ),
-			'2.3.9 is outdated'   => array( '2.3.9', true ),
-			'2.4.0 is compatible' => array( '2.4.0', false ),
-			'2.4.1 is compatible' => array( '2.4.1', false ),
+			'notifications 2.3.8 is outdated'   => array( 'notifications', $notifications, '2.3.8', true ),
+			'notifications 2.3.9 is outdated'   => array( 'notifications', $notifications, '2.3.9', true ),
+			'notifications 2.4.0 is compatible' => array( 'notifications', $notifications, '2.4.0', false ),
+			'notifications 2.4.1 is compatible' => array( 'notifications', $notifications, '2.4.1', false ),
+			'bbpress 2.1.9 is outdated'         => array( 'bbpress', $bbpress, '2.1.9', true ),
+			'bbpress 2.2.0 is compatible'       => array( 'bbpress', $bbpress, '2.2.0', false ),
+			'bbpress 2.2.1 is compatible'       => array( 'bbpress', $bbpress, '2.2.1', false ),
 		);
 	}
 }
