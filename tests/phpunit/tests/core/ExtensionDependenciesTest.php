@@ -8,6 +8,9 @@
  * - bbPress before 2.2.0 use the legacy structure (`UM()->bbPress_API()`), while the bbPress integrations
  *   of Real-time Notifications, Social Activity, myCRED and Profile Completeness require the `UM_bbPress`
  *   class introduced in 2.2.0.
+ * - Online before 2.3.0 use the legacy structure (`UM()->Online()->is_online()`, `UM()->Online()->common()`
+ *   without `user()`), while the Online integrations of Messaging and Friends call
+ *   `UM()->Online()->common()->user()` introduced in 2.3.0 when the `UM_Online` class exists.
  *
  * @package UM\Tests
  */
@@ -46,6 +49,7 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 	public function data_extension_versions() {
 		$notifications = 'Ultimate Member - Real-time Notifications';
 		$bbpress       = 'Ultimate Member - bbPress';
+		$online        = 'Ultimate Member - Online';
 
 		return array(
 			'notifications 2.3.8 is outdated'   => array( 'notifications', $notifications, '2.3.8', true ),
@@ -55,6 +59,9 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'bbpress 2.1.9 is outdated'         => array( 'bbpress', $bbpress, '2.1.9', true ),
 			'bbpress 2.2.0 is compatible'       => array( 'bbpress', $bbpress, '2.2.0', false ),
 			'bbpress 2.2.1 is compatible'       => array( 'bbpress', $bbpress, '2.2.1', false ),
+			'online 2.2.2 is outdated'          => array( 'online', $online, '2.2.2', true ),
+			'online 2.3.0 is compatible'        => array( 'online', $online, '2.3.0', false ),
+			'online 2.3.1 is compatible'        => array( 'online', $online, '2.3.1', false ),
 		);
 	}
 }

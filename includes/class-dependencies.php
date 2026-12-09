@@ -41,7 +41,7 @@ if ( ! class_exists( 'um\Dependencies' ) ) {
 			'mycred'               => '2.2.4',
 			'notices'              => '2.0.5',
 			'notifications'        => '2.4.0',
-			'online'               => '2.1.1',
+			'online'               => '2.3.0',
 			'private-content'      => '2.0.5',
 			'profile-completeness' => '2.2.7',
 			'profile-tabs'         => '1.0.0',
