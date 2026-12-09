@@ -30,7 +30,7 @@ if ( ! class_exists( 'um\Dependencies' ) ) {
 		 * @var array
 		 */
 		public $ext_required_version = array(
-			'bbpress'              => '2.0.7',
+			'bbpress'              => '2.2.0',
 			'followers'            => '2.3.5',
 			'forumwp'              => '2.1.5',
 			'friends'              => '2.3.4',
