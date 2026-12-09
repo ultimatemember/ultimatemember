@@ -57,7 +57,7 @@ class Theme {
 	}
 
 	public static function get_all_templates() {
-		$scan_files['um'] = self::scan_template_files( UM_PATH . '/templates/' );
+		$scan_files['um'] = self::scan_template_files( UM_PATH . 'templates/' );
 		/**
 		 * Filters an array of the template files for scanning versions.
 		 *
