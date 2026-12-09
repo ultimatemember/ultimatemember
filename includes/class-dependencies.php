@@ -40,7 +40,7 @@ if ( ! class_exists( 'um\Dependencies' ) ) {
 			'messaging'            => '2.2.5',
 			'mycred'               => '2.2.4',
 			'notices'              => '2.0.5',
-			'notifications'        => '2.3.8',
+			'notifications'        => '2.4.0',
 			'online'               => '2.1.1',
 			'private-content'      => '2.0.5',
 			'profile-completeness' => '2.2.7',
