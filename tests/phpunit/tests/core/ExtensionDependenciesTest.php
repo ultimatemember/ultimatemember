@@ -25,6 +25,25 @@
  * - reCAPTCHA before 2.4.0 use the legacy structure (`UM()->ReCAPTCHA()` without `common()`), while the
  *   reCAPTCHA integration of Private Messages 2.5.0 calls `UM()->ReCAPTCHA()->common()->um_forms()`
  *   introduced in 2.4.0 when the `UM_ReCAPTCHA` class exists.
+ * - User Photos before 2.3.0 contain the Social Activity integration, which was moved to Social Activity 2.5.0.
+ *   Old User Photos with the new Social Activity hook the same `um_user_photos_*` actions twice (duplicated
+ *   activity posts for albums), new User Photos with the old Social Activity silently lose the album activity.
+ * - User Notes before 1.2.0 use the legacy structure (`UM_Notes`, `UM()->Notes()`), while the User Notes
+ *   integrations of Social Activity 2.5.0, Friends 2.4.0 and Followers 2.4.0 are loaded only when the
+ *   `UM_User_Notes` class introduced in 1.2.0 exists. With User Notes 1.1.6 the friends/followers privacy
+ *   filters are not hooked (notes visible to friends only become visible to everyone) and the "New note"
+ *   activity posts silently stop (User Notes 1.1.6 requires the removed `UM_Activity_API` class).
+ * - Followers before 2.4.0 use the legacy structure (`UM()->Followers_API()`), while the Followers integration
+ *   of Groups calls `UM()->Followers()->common()->user()` (fatal error when inviting followers to a group), and
+ *   the User Notes / User Photos privacy hooks of Followers 2.3.5 don't match User Notes 1.2.0 / User Photos 2.3.0.
+ * - User Reviews before 2.3.0 use the legacy structure (`UM()->Reviews()->api()`) and render the review edit
+ *   form with one global nonce, so any logged-in user can edit any review.
+ * - Private Content before 2.2.0 use the legacy structure (`UM()->Private_Content()->shortcode()`) and loop
+ *   endlessly on `[um_private_content for="user"]` for a user without a private content post.
+ * - User Tags before 2.4.0, Notices before 2.2.0 and User Locations before 1.3.0 use the legacy structure
+ *   (`includes/core/*`, the old extension upgrader without Action Scheduler) and were restructured without
+ *   backward compatible wrappers; 2.4.0 / 2.2.0 / 1.3.0 are the versions aligned with this core (User Locations
+ *   1.3.0 also checks the profile privacy for the member directory map data).
  *
  * @package UM\Tests
  */
@@ -74,6 +93,14 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$friends       = 'Ultimate Member - Friends';
 		$terms         = 'Ultimate Member - Terms & Conditions';
 		$recaptcha     = 'Ultimate Member - reCAPTCHA';
+		$photos        = 'Ultimate Member - User Photos';
+		$notes         = 'Ultimate Member - User Notes';
+		$followers     = 'Ultimate Member - Followers';
+		$reviews       = 'Ultimate Member - User Reviews';
+		$private       = 'Ultimate Member - Private Content';
+		$tags          = 'Ultimate Member - User Tags';
+		$notices       = 'Ultimate Member - Notices';
+		$locations     = 'Ultimate Member - User Locations';
 
 		return array(
 			'forumwp 2.1.9 is outdated'         => array( 'forumwp', $forumwp, '2.1.9', true ),
@@ -108,6 +135,30 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'recaptcha 2.3.8 is outdated'       => array( 'recaptcha', $recaptcha, '2.3.8', true ),
 			'recaptcha 2.4.0 is compatible'     => array( 'recaptcha', $recaptcha, '2.4.0', false ),
 			'recaptcha 2.4.1 is compatible'     => array( 'recaptcha', $recaptcha, '2.4.1', false ),
+			'photos 2.2.0 is outdated'          => array( 'user-photos', $photos, '2.2.0', true ),
+			'photos 2.3.0 is compatible'        => array( 'user-photos', $photos, '2.3.0', false ),
+			'photos 2.3.1 is compatible'        => array( 'user-photos', $photos, '2.3.1', false ),
+			'notes 1.1.6 is outdated'           => array( 'user-notes', $notes, '1.1.6', true ),
+			'notes 1.2.0 is compatible'         => array( 'user-notes', $notes, '1.2.0', false ),
+			'notes 1.2.1 is compatible'         => array( 'user-notes', $notes, '1.2.1', false ),
+			'followers 2.3.5 is outdated'       => array( 'followers', $followers, '2.3.5', true ),
+			'followers 2.4.0 is compatible'     => array( 'followers', $followers, '2.4.0', false ),
+			'followers 2.4.1 is compatible'     => array( 'followers', $followers, '2.4.1', false ),
+			'reviews 2.2.8 is outdated'         => array( 'reviews', $reviews, '2.2.8', true ),
+			'reviews 2.3.0 is compatible'       => array( 'reviews', $reviews, '2.3.0', false ),
+			'reviews 2.3.1 is compatible'       => array( 'reviews', $reviews, '2.3.1', false ),
+			'private 2.1.5 is outdated'         => array( 'private-content', $private, '2.1.5', true ),
+			'private 2.2.0 is compatible'       => array( 'private-content', $private, '2.2.0', false ),
+			'private 2.2.1 is compatible'       => array( 'private-content', $private, '2.2.1', false ),
+			'tags 2.3.1 is outdated'            => array( 'user-tags', $tags, '2.3.1', true ),
+			'tags 2.4.0 is compatible'          => array( 'user-tags', $tags, '2.4.0', false ),
+			'tags 2.4.1 is compatible'          => array( 'user-tags', $tags, '2.4.1', false ),
+			'notices 2.1.9 is outdated'         => array( 'notices', $notices, '2.1.9', true ),
+			'notices 2.2.0 is compatible'       => array( 'notices', $notices, '2.2.0', false ),
+			'notices 2.2.1 is compatible'       => array( 'notices', $notices, '2.2.1', false ),
+			'locations 1.2.0 is outdated'       => array( 'user-locations', $locations, '1.2.0', true ),
+			'locations 1.3.0 is compatible'     => array( 'user-locations', $locations, '1.3.0', false ),
+			'locations 1.3.1 is compatible'     => array( 'user-locations', $locations, '1.3.1', false ),
 		);
 	}
 }
