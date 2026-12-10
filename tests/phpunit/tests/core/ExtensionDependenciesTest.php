@@ -25,6 +25,11 @@
  * - reCAPTCHA before 2.4.0 use the legacy structure (`UM()->ReCAPTCHA()` without `common()`), while the
  *   reCAPTCHA integration of Private Messages 2.5.0 calls `UM()->ReCAPTCHA()->common()->um_forms()`
  *   introduced in 2.4.0 when the `UM_ReCAPTCHA` class exists.
+ * - User Notes before 1.2.0 use the legacy structure (`UM_Notes`, `UM()->Notes()`), while the User Notes
+ *   integrations of Social Activity 2.5.0, Friends 2.4.0 and Followers 2.4.0 are loaded only when the
+ *   `UM_User_Notes` class introduced in 1.2.0 exists. With User Notes 1.1.6 the friends/followers privacy
+ *   filters are not hooked (notes visible to friends only become visible to everyone) and the "New note"
+ *   activity posts silently stop (User Notes 1.1.6 requires the removed `UM_Activity_API` class).
  *
  * @package UM\Tests
  */
@@ -74,6 +79,7 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$friends       = 'Ultimate Member - Friends';
 		$terms         = 'Ultimate Member - Terms & Conditions';
 		$recaptcha     = 'Ultimate Member - reCAPTCHA';
+		$notes         = 'Ultimate Member - User Notes';
 
 		return array(
 			'forumwp 2.1.9 is outdated'         => array( 'forumwp', $forumwp, '2.1.9', true ),
@@ -108,6 +114,9 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'recaptcha 2.3.8 is outdated'       => array( 'recaptcha', $recaptcha, '2.3.8', true ),
 			'recaptcha 2.4.0 is compatible'     => array( 'recaptcha', $recaptcha, '2.4.0', false ),
 			'recaptcha 2.4.1 is compatible'     => array( 'recaptcha', $recaptcha, '2.4.1', false ),
+			'notes 1.1.6 is outdated'           => array( 'user-notes', $notes, '1.1.6', true ),
+			'notes 1.2.0 is compatible'         => array( 'user-notes', $notes, '1.2.0', false ),
+			'notes 1.2.1 is compatible'         => array( 'user-notes', $notes, '1.2.1', false ),
 		);
 	}
 }

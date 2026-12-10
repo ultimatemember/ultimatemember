@@ -55,7 +55,7 @@ if ( ! class_exists( 'um\Dependencies' ) ) {
 			'unsplash'             => '2.0.2',
 			'user-bookmarks'       => '2.2.0',
 			'user-locations'       => '1.0.0',
-			'user-notes'           => '1.1.0',
+			'user-notes'           => '1.2.0',
 			'user-photos'          => '2.0.4',
 			'user-tags'            => '2.2.6',
 			'verified-users'       => '2.3.0',
