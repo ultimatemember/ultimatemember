@@ -25,6 +25,9 @@
  * - reCAPTCHA before 2.4.0 use the legacy structure (`UM()->ReCAPTCHA()` without `common()`), while the
  *   reCAPTCHA integration of Private Messages 2.5.0 calls `UM()->ReCAPTCHA()->common()->um_forms()`
  *   introduced in 2.4.0 when the `UM_ReCAPTCHA` class exists.
+ * - User Photos before 2.3.0 contain the Social Activity integration, which was moved to Social Activity 2.5.0.
+ *   Old User Photos with the new Social Activity hook the same `um_user_photos_*` actions twice (duplicated
+ *   activity posts for albums), new User Photos with the old Social Activity silently lose the album activity.
  *
  * @package UM\Tests
  */
@@ -74,6 +77,7 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$friends       = 'Ultimate Member - Friends';
 		$terms         = 'Ultimate Member - Terms & Conditions';
 		$recaptcha     = 'Ultimate Member - reCAPTCHA';
+		$photos        = 'Ultimate Member - User Photos';
 
 		return array(
 			'forumwp 2.1.9 is outdated'         => array( 'forumwp', $forumwp, '2.1.9', true ),
@@ -108,6 +112,9 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'recaptcha 2.3.8 is outdated'       => array( 'recaptcha', $recaptcha, '2.3.8', true ),
 			'recaptcha 2.4.0 is compatible'     => array( 'recaptcha', $recaptcha, '2.4.0', false ),
 			'recaptcha 2.4.1 is compatible'     => array( 'recaptcha', $recaptcha, '2.4.1', false ),
+			'photos 2.2.0 is outdated'          => array( 'user-photos', $photos, '2.2.0', true ),
+			'photos 2.3.0 is compatible'        => array( 'user-photos', $photos, '2.3.0', false ),
+			'photos 2.3.1 is compatible'        => array( 'user-photos', $photos, '2.3.1', false ),
 		);
 	}
 }
