@@ -56,7 +56,7 @@ if ( ! class_exists( 'um\Dependencies' ) ) {
 			'user-bookmarks'       => '2.2.0',
 			'user-locations'       => '1.0.0',
 			'user-notes'           => '1.1.0',
-			'user-photos'          => '2.0.4',
+			'user-photos'          => '2.3.0',
 			'user-tags'            => '2.2.6',
 			'verified-users'       => '2.3.0',
 			'woocommerce'          => '2.3.7',
