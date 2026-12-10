@@ -22,6 +22,9 @@
  *   from Online 2.3.0, the integrations were moved to these extensions).
  * - Terms & Conditions before 2.3.0 save the registration form settings without sanitizing (bypassing the
  *   `um_form_meta_map` filter) and output them unescaped; 2.3.0 is the version aligned with this core.
+ * - reCAPTCHA before 2.4.0 use the legacy structure (`UM()->ReCAPTCHA()` without `common()`), while the
+ *   reCAPTCHA integration of Private Messages 2.5.0 calls `UM()->ReCAPTCHA()->common()->um_forms()`
+ *   introduced in 2.4.0 when the `UM_ReCAPTCHA` class exists.
  *
  * @package UM\Tests
  */
@@ -70,6 +73,7 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$messaging     = 'Ultimate Member - Private Messages';
 		$friends       = 'Ultimate Member - Friends';
 		$terms         = 'Ultimate Member - Terms & Conditions';
+		$recaptcha     = 'Ultimate Member - reCAPTCHA';
 
 		return array(
 			'forumwp 2.1.9 is outdated'         => array( 'forumwp', $forumwp, '2.1.9', true ),
@@ -101,6 +105,9 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'terms 2.2.0 is outdated'           => array( 'terms-conditions', $terms, '2.2.0', true ),
 			'terms 2.3.0 is compatible'         => array( 'terms-conditions', $terms, '2.3.0', false ),
 			'terms 2.3.1 is compatible'         => array( 'terms-conditions', $terms, '2.3.1', false ),
+			'recaptcha 2.3.8 is outdated'       => array( 'recaptcha', $recaptcha, '2.3.8', true ),
+			'recaptcha 2.4.0 is compatible'     => array( 'recaptcha', $recaptcha, '2.4.0', false ),
+			'recaptcha 2.4.1 is compatible'     => array( 'recaptcha', $recaptcha, '2.4.1', false ),
 		);
 	}
 }
