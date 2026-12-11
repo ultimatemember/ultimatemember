@@ -73,17 +73,23 @@ class Users {
 			return $allcaps;
 		}
 
+		// Nobody can edit or delete a user with higher privileges, e.g. a shop manager with `edit_users` can't edit an administrator.
+		if ( in_array( $args[0], array( 'edit_user', 'delete_user' ), true ) && isset( $args[2] ) && self::is_more_privileged( $args[2], $args[1] ) ) {
+			$allcaps[ $caps[0] ] = false;
+			return $allcaps;
+		}
+
 		if ( user_can( $args[1], 'manage_options' ) ) {
 			return $allcaps;
 		}
 
 		if ( 'edit_users' === $caps[0] && 'edit_user' === $args[0] ) {
-			if ( isset( $args[2] ) && ! UM()->roles()->um_current_user_can( 'edit', $args[2] ) ) {
-				$allcaps[ $caps[0] ] = false;
+			if ( isset( $args[2] ) ) {
+				$allcaps[ $caps[0] ] = (bool) UM()->roles()->um_current_user_can( 'edit', $args[2] );
 			}
 		} elseif ( 'delete_users' === $caps[0] && 'delete_user' === $args[0] ) {
-			if ( isset( $args[2] ) && ! UM()->roles()->um_current_user_can( 'delete', $args[2] ) ) {
-				$allcaps[ $caps[0] ] = false;
+			if ( isset( $args[2] ) ) {
+				$allcaps[ $caps[0] ] = (bool) UM()->roles()->um_current_user_can( 'delete', $args[2] );
 			}
 		} elseif ( 'list_users' === $caps[0] ) {
 			if ( 'list_users' === $args[0] && ! um_user( 'can_view_all' ) ) {
@@ -322,33 +328,393 @@ class Users {
 	}
 
 	/**
+	 * Checks whether a user has higher privileges than another user.
+	 *
+	 * A user is more privileged when they are a Super Admin and the other user isn't, or when they have at least one
+	 * of the privileged capabilities (see `um_user_privileged_capabilities`) that the other user doesn't have.
+	 * It's used to prevent users with `edit_users`/`delete_users` but without administrator capabilities
+	 * (e.g. WooCommerce Shop Manager) from editing or deleting administrators, while an administrator still
+	 * can edit another administrator.
+	 *
+	 * Capabilities are read from the roles and the user's own capabilities (`WP_User::$allcaps`), without
+	 * `map_meta_cap` and `user_has_cap`, to avoid recursion from the `user_has_cap` filter.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param int $user_id      The user to check.
+	 * @param int $than_user_id The user to compare with, usually the current user.
+	 *
+	 * @return bool
+	 */
+	public static function is_more_privileged( $user_id, $than_user_id ) {
+		$user_id      = absint( $user_id );
+		$than_user_id = absint( $than_user_id );
+		if ( ! $user_id || $user_id === $than_user_id ) {
+			return false;
+		}
+
+		if ( is_multisite() ) {
+			if ( is_super_admin( $user_id ) && ! is_super_admin( $than_user_id ) ) {
+				return true;
+			}
+
+			// A Super Admin has all capabilities on every site, even where they have no role (empty `allcaps`).
+			if ( is_super_admin( $than_user_id ) ) {
+				return false;
+			}
+		}
+
+		$user      = get_userdata( $user_id );
+		$than_user = get_userdata( $than_user_id );
+		if ( ! $user || ! $than_user ) {
+			return false;
+		}
+
+		/**
+		 * Filters the capabilities that make a user more privileged than another user.
+		 *
+		 * A user who doesn't have one of these capabilities can't edit or delete a user who has it,
+		 * even with `edit_users` or `delete_users` capability.
+		 *
+		 * @param {array} $capabilities Privileged capabilities.
+		 *
+		 * @return {array} Privileged capabilities.
+		 *
+		 * @since 2.15.0
+		 * @hook um_user_privileged_capabilities
+		 *
+		 * @example <caption>Also protect users who can manage WooCommerce.</caption>
+		 * function my_um_user_privileged_capabilities( $capabilities ) {
+		 *     $capabilities[] = 'manage_woocommerce';
+		 *     return $capabilities;
+		 * }
+		 * add_filter( 'um_user_privileged_capabilities', 'my_um_user_privileged_capabilities' );
+		 */
+		$capabilities = apply_filters(
+			'um_user_privileged_capabilities',
+			array(
+				'manage_options',
+				'promote_users',
+				'create_users',
+				'edit_users',
+				'delete_users',
+				'remove_users',
+				'activate_plugins',
+				'install_plugins',
+				'edit_plugins',
+				'update_core',
+			)
+		);
+
+		foreach ( (array) $capabilities as $capability ) {
+			if ( ! empty( $user->allcaps[ $capability ] ) && empty( $than_user->allcaps[ $capability ] ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Checks whether the current user can change Ultimate Member account statuses at all.
+	 *
+	 * Used as a general gate for the status actions (approve, reject, reactivate, put as pending, resend activation,
+	 * deactivate) in wp-admin. On multisite, WordPress maps `edit_users` to `manage_network_users`, so a subsite
+	 * administrator doesn't pass `current_user_can( 'edit_users' )`. Their role still has `edit_users` on the
+	 * current site, and they can moderate the users who are members of this site only, see
+	 * `can_current_user_moderate_user()`.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @return bool
+	 */
+	public function can_current_user_moderate_users() {
+		if ( current_user_can( 'edit_users' ) ) {
+			return true;
+		}
+
+		if ( ! is_multisite() || ! is_user_logged_in() ) {
+			return false;
+		}
+
+		$current_user = wp_get_current_user();
+		return ! empty( $current_user->allcaps['edit_users'] );
+	}
+
+	/**
+	 * Checks whether the current user can change the Ultimate Member account status of the user.
+	 *
+	 * Status actions: approve, reject, reactivate, put as pending, resend activation, deactivate.
+	 * Everyone who can edit the user (see `can_current_user_edit_user()`) can change their status, including
+	 * subsite administrators on multisite (see `can_current_subsite_admin_manage_user()`).
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param int $user_id User ID.
+	 *
+	 * @return bool
+	 */
+	public function can_current_user_moderate_user( $user_id ) {
+		$can_moderate = $this->can_current_user_edit_user( absint( $user_id ) );
+
+		/**
+		 * Filters whether the current user can change the Ultimate Member account status of the user.
+		 *
+		 * @param {bool} $can_moderate Whether the current user can change the account status.
+		 * @param {int}  $user_id      User ID.
+		 *
+		 * @return {bool} Whether the current user can change the account status.
+		 *
+		 * @since 2.15.0
+		 * @hook um_can_current_user_moderate_user
+		 *
+		 * @example <caption>Allow subsite administrators to moderate users who are members of several sites.</caption>
+		 * function my_um_can_current_user_moderate_user( $can_moderate, $user_id ) {
+		 *     if ( ! $can_moderate && is_multisite() && is_user_member_of_blog( $user_id ) && current_user_can( 'promote_user', $user_id ) ) {
+		 *         $can_moderate = true;
+		 *     }
+		 *     return $can_moderate;
+		 * }
+		 * add_filter( 'um_can_current_user_moderate_user', 'my_um_can_current_user_moderate_user', 10, 2 );
+		 */
+		return (bool) apply_filters( 'um_can_current_user_moderate_user', $can_moderate, $user_id );
+	}
+
+	/**
+	 * Multisite rule for subsite administrators, used by `can_current_user_edit_user()` and so by
+	 * `can_current_user_moderate_user()`.
+	 *
+	 * WordPress maps `edit_users` / `edit_user` to `manage_network_users` on multisite, so only Super Admins pass
+	 * `current_user_can( 'edit_user', $user_id )`. A subsite administrator (role with `edit_users` on the current
+	 * site) can still edit and change the status of a user who:
+	 * - is a member of the current site and of no other site in the network, because the profile and the account
+	 *   status are network-wide and affect all sites;
+	 * - isn't a Super Admin and doesn't have higher privileges than the current user (see `is_more_privileged()`);
+	 * - is allowed by the UM role settings ("Can edit other member accounts?"), for roles without `manage_options`,
+	 *   the same as on a single site (see `map_caps_by_role()`).
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param int $user_id User ID.
+	 *
+	 * @return bool
+	 */
+	private function can_current_subsite_admin_manage_user( $user_id ) {
+		if ( ! is_multisite() || ! $this->can_current_user_moderate_users() ) {
+			return false;
+		}
+
+		$current_user_id = get_current_user_id();
+		if ( ! $user_id || $current_user_id === $user_id || ! self::user_exists( $user_id ) ) {
+			return false;
+		}
+
+		if ( is_super_admin( $user_id ) || self::is_more_privileged( $user_id, $current_user_id ) ) {
+			return false;
+		}
+
+		$blog_id = get_current_blog_id();
+		if ( ! is_user_member_of_blog( $user_id, $blog_id ) ) {
+			return false;
+		}
+
+		// The profile and the account status are network-wide, so only the users who belong to this site only.
+		$blogs = get_blogs_of_user( $user_id );
+		if ( 1 !== count( $blogs ) || ! isset( $blogs[ $blog_id ] ) ) {
+			return false;
+		}
+
+		return current_user_can( 'manage_options' ) || (bool) UM()->roles()->um_current_user_can( 'edit', $user_id );
+	}
+
+	/**
 	 * @param int $user_id
 	 *
 	 * @return bool
 	 */
 	public function can_current_user_edit_user( $user_id ) {
 		$current_user_id = get_current_user_id();
-		if ( $current_user_id === $user_id ) {
-			return true;
+		if ( ! $current_user_id ) {
+			return false;
 		}
 
+		$user_id = absint( $user_id );
 		if ( ! self::user_exists( $user_id ) ) {
 			return false;
 		}
 
-		$rolename = UM()->roles()->get_priority_user_role( $current_user_id );
-		$role     = get_role( $rolename );
+		if ( $current_user_id === $user_id ) {
+			return (bool) UM()->roles()->um_current_user_can( 'edit', $user_id );
+		}
 
-		if ( null === $role ) {
+		// A user with `edit_users` still can't edit a user with higher privileges (e.g. shop manager → administrator).
+		if ( self::is_more_privileged( $user_id, $current_user_id ) ) {
 			return false;
 		}
 
-		// Make Ultimate Member bulk actions only when the current user has 'edit_users' capability.
-		if ( ! current_user_can( 'edit_users' ) && ! $role->has_cap( 'edit_users' ) ) {
+		/*
+		 * Only the per-user meta capability, the same check as wp-admin `user-edit.php`. It applies the UM role
+		 * settings ("Can edit other member accounts?", see `map_caps_by_role()`) and the restrictions of other
+		 * plugins for this user (e.g. WooCommerce lets shop managers edit customers only). The plural
+		 * `edit_users` isn't checked on its own, because plugins grant it on the fly and restrict per user.
+		 */
+		if ( current_user_can( 'edit_user', $user_id ) ) {
+			return true;
+		}
+
+		// Multisite: subsite administrators edit the users who belong to their site only.
+		return $this->can_current_subsite_admin_manage_user( $user_id );
+	}
+
+	/**
+	 * @param int $user_id
+	 *
+	 * @return bool
+	 */
+	public function can_current_user_delete_user( $user_id ) {
+		$current_user_id = get_current_user_id();
+		if ( ! $current_user_id ) {
+			return false;
+		}
+
+		$user_id = absint( $user_id );
+		if ( ! self::user_exists( $user_id ) ) {
+			return false;
+		}
+
+		if ( $current_user_id === $user_id ) {
+			return (bool) UM()->roles()->um_current_user_can( 'delete', $user_id );
+		}
+
+		// A user with `delete_users` still can't delete a user with higher privileges.
+		if ( self::is_more_privileged( $user_id, $current_user_id ) ) {
+			return false;
+		}
+
+		// Only the per-user meta capability, as in `can_current_user_edit_user()`: UM role settings ("Can delete
+		// other members?") and the per-user restrictions of other plugins apply.
+		return current_user_can( 'delete_user', $user_id );
+	}
+
+	/**
+	 * Checks whether the current user is allowed to switch to (log in as) another user.
+	 *
+	 * Switching gives the current user the target user's whole session, so this check is
+	 * stricter than "can edit the user". The rules run in this order:
+	 *
+	 * 1. The current user must have `manage_options` on the current site. `edit_user` is not
+	 *    used because plugins often grant it to non-admin roles (e.g. WooCommerce `shop_manager`),
+	 *    and on multisite core limits it to super admins.
+	 * 2. The target user must exist and must not be the current user.
+	 * 3. Super admins can never be switched to, so nobody can gain network-level access.
+	 * 4. On multisite, a non-super-admin can only switch to members of the current site.
+	 * 5. Administrators cannot be switched to. A target counts as an administrator if they have
+	 *    `manage_options` on the current site or, on multisite, on any other site they belong to.
+	 *    This stops one admin from taking over another admin's account and, on multisite, stops
+	 *    a subsite admin from reaching sites they don't administer through a shared member.
+	 *    Only super admins skip this rule, because they already control every site.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param int $user_id ID of the user the current user wants to switch to.
+	 *
+	 * @return bool True if switching is allowed, false otherwise.
+	 */
+	public function can_current_user_switch_to_user( $user_id ) {
+		// Rule 1: only site administrators can switch at all. Checked first because it is cheap and
+		// it rejects most users (including logged-out visitors) before any lookups about the target.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+
+		$user_id = absint( $user_id );
+
+		// Rule 2: the target must exist.
+		if ( ! self::user_exists( $user_id ) ) {
+			return false;
+		}
+
+		// Rule 2: switching to yourself does nothing and could leave the "switched from" state broken.
+		if ( get_current_user_id() === $user_id ) {
+			return false;
+		}
+
+		// Super admins only exist on multisite. On a single site `is_super_admin()` just means
+		// "can delete_users", so these checks only apply on multisite.
+		if ( is_multisite() ) {
+			// Rule 3: super admins can never be switched to.
+			if ( is_super_admin( $user_id ) ) {
+				return false;
+			}
+
+			// Super admins already control the whole network, so they may switch to any
+			// remaining user, including subsite administrators. Rules 4 and 5 don't apply to them.
+			if ( is_super_admin() ) {
+				return true;
+			}
+
+			// Rule 4: subsite administrators can only switch to members of their own site.
+			if ( ! is_user_member_of_blog( $user_id, get_current_blog_id() ) ) {
+				return false;
+			}
+		}
+
+		// Rule 5: never switch to another administrator.
+		if ( $this->is_user_administrator_anywhere( $user_id ) ) {
 			return false;
 		}
 
 		return true;
+	}
+
+	/**
+	 * Checks whether a user has administrator access (`manage_options`) on any site they belong to.
+	 *
+	 * On a single site this only checks the current site. On multisite it also checks every other
+	 * site the user is a member of, because admin rights on another site are just as sensitive
+	 * when switching accounts: if another admin's session can be taken over, so can every site
+	 * that admin manages.
+	 *
+	 * `switch_to_blog()` is used instead of `user_can_for_site()` because that function was
+	 * added in WordPress 6.7 and the plugin supports older versions.
+	 *
+	 * @since 2.15.0
+	 *
+	 * @param int $user_id User ID to check.
+	 *
+	 * @return bool True if the user can `manage_options` on at least one of their sites.
+	 */
+	private function is_user_administrator_anywhere( $user_id ) {
+		// Current site first: it covers single site installs and is the most common match on multisite.
+		if ( user_can( $user_id, 'manage_options' ) ) {
+			return true;
+		}
+
+		if ( ! is_multisite() ) {
+			return false;
+		}
+
+		$current_blog_id = get_current_blog_id();
+
+		foreach ( array_keys( get_blogs_of_user( $user_id ) ) as $blog_id ) {
+			$blog_id = (int) $blog_id;
+
+			// Already checked above.
+			if ( $current_blog_id === $blog_id ) {
+				continue;
+			}
+
+			// user_can() builds a fresh WP_User, so its roles are loaded for the site we switch to.
+			switch_to_blog( $blog_id );
+			$is_admin = user_can( $user_id, 'manage_options' );
+			restore_current_blog();
+
+			if ( $is_admin ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -1132,7 +1498,7 @@ class Users {
 		}
 
 		// Check the user account status
-		if ( ! $this->can_current_user_edit_user( $user_id ) && ! $this->has_status( $user_id, 'approved' ) ) {
+		if ( ! $this->has_status( $user_id, 'approved' ) && ! $this->can_current_user_edit_user( $user_id ) && ! $this->can_current_user_moderate_user( $user_id ) ) {
 			return false;
 		}
 

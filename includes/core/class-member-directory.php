@@ -2664,8 +2664,10 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 				return $actions;
 			}
 
+			$user_id = absint( $user_id );
+
 			if ( get_current_user_id() !== $user_id ) {
-				if ( UM()->roles()->um_current_user_can( 'edit', $user_id ) ) {
+				if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
 					$actions['um-editprofile'] = array(
 						'title' => esc_html__( 'Edit Profile', 'ultimate-member' ),
 						'url'   => um_edit_profile_url(),
@@ -2693,7 +2695,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 
 				$actions = apply_filters( 'um_member_directory_users_card_actions', $actions, $user_id );
 			} else {
-				if ( empty( UM()->user()->cannot_edit ) ) {
+				if ( UM()->common()->users()->can_current_user_edit_user( $user_id ) ) {
 					$actions['um-editprofile'] = array(
 						'title' => esc_html__( 'Edit Profile', 'ultimate-member' ),
 						'url'   => um_edit_profile_url(),
@@ -2730,7 +2732,36 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 			$dropdown_actions = $this->build_user_actions_list( $user_id );
 
 			$actions  = array();
-			$can_edit = UM()->roles()->um_current_user_can( 'edit', $user_id );
+			$can_edit = UM()->common()->users()->can_current_user_edit_user( $user_id );
+
+			// A profile the current user can't view (e.g. Profile Privacy "Only me") is listed only with the name,
+			// photos and the profile link. Its profile fields (tagline, extra information, social links) are hidden.
+			if ( ! UM()->common()->users()->can_view_user_profile( $user_id ) ) {
+				$data_array = array(
+					'card_anchor'          => esc_html( $this->get_user_hash( $user_id ) ),
+					'role'                 => 'undefined', // make the role hidden here.
+					'account_status'       => 'undefined', // make the status hidden here.
+					'account_status_name'  => esc_html__( 'Undefined', 'ultimate-member' ), // make the status hidden here.
+					'cover_photo'          => wp_kses( um_user( 'cover_photo', $this->cover_size ), UM()->get_allowed_html( 'templates' ) ),
+					'display_name'         => esc_html( um_user( 'display_name' ) ),
+					'profile_url'          => esc_url( um_user_profile_url() ),
+					'can_edit'             => (bool) $can_edit,
+					'edit_profile_url'     => $can_edit ? esc_url( um_edit_profile_url() ) : '',
+					'avatar'               => wp_kses( get_avatar( $user_id, $this->avatar_size ), UM()->get_allowed_html( 'templates' ) ),
+					'display_name_html'    => wp_kses( um_user( 'display_name', 'html' ), UM()->get_allowed_html( 'templates' ) ),
+					'dropdown_actions'     => $dropdown_actions,
+					// Kept empty for the card templates; the hooks show profile data of extensions.
+					'hook_just_after_name' => '',
+					'hook_after_user_name' => '',
+				);
+
+				// Extensions can still add their own data to the card.
+				$data_array = apply_filters( 'um_ajax_get_members_data', $data_array, $user_id, $directory_data );
+
+				um_reset_user_clean();
+
+				return $data_array;
+			}
 
 			// Replace hook 'um_members_just_after_name'
 			ob_start();
@@ -3222,16 +3253,15 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 			 */
 			$user_ids = apply_filters( 'um_prepare_user_results_array', $user_ids, $this->query_args );
 
-			$sizes = UM()->options()->get( 'cover_thumb_sizes' );
-			// Ensure we have valid sizes array and handle case when only one size is defined
-			if ( ! is_array( $sizes ) || empty( $sizes ) ) {
-				$sizes = array( 300 ); // fallback to default
+			$cover_size  = UM()->options()->get( 'profile_coversize' );
+			$cover_sizes = UM()->options()->get( 'cover_thumb_sizes' );
+			if ( ! empty( $cover_sizes ) && ! in_array( $cover_size, $cover_sizes, true ) ) {
+				$cover_size = end( $cover_sizes );
 			}
 
-			// For mobile, use second size if available, otherwise use first size
-			$available_mobile = isset( $sizes[1] ) ? $sizes[1] : $sizes[0];
-			$this->cover_size = wp_is_mobile() ? $available_mobile : end( $sizes );
-
+			// For mobile, use second size if available, otherwise use first size.
+			$available_mobile = isset( $cover_sizes[1] ) ? $cover_sizes[1] : $cover_sizes[0];
+			$this->cover_size = wp_is_mobile() ? $available_mobile : $cover_size;
 			$this->cover_size = apply_filters( 'um_member_directory_cover_image_size', $this->cover_size, $directory_data );
 
 			$avatar_size       = UM()->options()->get( 'profile_photosize' );

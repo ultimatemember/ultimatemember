@@ -37,7 +37,7 @@
     "ext-curl": "*",
     "ext-iconv": "*",
     "ext-tidy": "*",
-    "woocommerce/action-scheduler": "3.9.*",
+    "woocommerce/action-scheduler": "4.2.*",
     "wp-cli/wp-config-transformer": "^1.4"
   },
   "require-dev": {
