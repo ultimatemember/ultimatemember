@@ -698,7 +698,9 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 
 			$image->save( $file_path );
 
-			if ( 'core' === $context && in_array( $field_id, array( 'cover_photo', 'profile_photo' ), true ) ) {
+			// The photo is moved to the user's folder on profile forms only. On registration there is no user yet: the
+			// cropped photo stays in the temp folder and is moved on the form submission.
+			if ( 'core' === $context && $user_id && 'profile' === $mode && in_array( $field_id, array( 'cover_photo', 'profile_photo' ), true ) ) {
 				$user_basedir = UM()->common()->filesystem()->get_user_uploads_dir( $user_id );
 
 				$file_type = wp_check_filetype( $file_path );
