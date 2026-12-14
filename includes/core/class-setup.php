@@ -24,8 +24,29 @@ if ( ! class_exists( 'um\core\Setup' ) ) {
 			$this->install_basics();
 			$this->install_default_forms();
 			$this->set_default_settings();
+			$this->set_default_options();
 			$this->set_default_role_meta();
 			$this->set_default_user_status();
+		}
+
+		/**
+		 * Store the options that are read on every request with their default values.
+		 *
+		 * A stored option is autoloaded, while a missing one costs a database query on every request. Existing values
+		 * are kept. Runs on activation and after an update (see `UM::maybe_version_upgrade()`).
+		 *
+		 * @since 2.15.1
+		 */
+		public function set_default_options() {
+			$defaults = array(
+				'um_roles'               => array(),
+				'um_api_key_option_ids'  => array(),
+				'um_flush_rewrite_rules' => 0,
+			);
+
+			foreach ( $defaults as $option => $value ) {
+				add_option( $option, $value, '', true );
+			}
 		}
 
 		/**

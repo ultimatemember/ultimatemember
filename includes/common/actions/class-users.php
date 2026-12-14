@@ -33,6 +33,10 @@ if ( ! class_exists( 'um\common\actions\Users' ) ) {
 		}
 
 		public function add_recurring_action() {
+			if ( ! UM()->maybe_action_scheduler()->should_check_scheduled_actions() ) {
+				return;
+			}
+
 			if ( UM()->maybe_action_scheduler()->next_scheduled_action( self::SCHEDULE_ACTION ) ) {
 				return;
 			}
