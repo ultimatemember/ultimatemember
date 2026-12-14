@@ -1692,8 +1692,12 @@ if ( ! class_exists( 'um\core\User' ) ) {
 		/**
 		 * Is private
 		 *
-		 * @param $user_id
-		 * @param $case
+		 * A Profile Privacy value other than "Everyone" and "Only me" comes from an extension (e.g. "Followers" or
+		 * "Friends"). By default, such a profile is private for the current user unless they can view it through the
+		 * `um_can_view_private_user_profile` filter, the same as in `UM()->common()->users()->can_view_user_profile()`.
+		 *
+		 * @param int    $user_id User ID.
+		 * @param string $case    Profile Privacy value to check.
 		 *
 		 * @return bool
 		 */
@@ -1701,6 +1705,11 @@ if ( ! class_exists( 'um\core\User' ) ) {
 			$privacy = get_user_meta( $user_id, 'profile_privacy', true );
 
 			if ( $privacy == $case ) {
+				$is_private = false;
+				if ( UM()->common()->users()->is_user_profile_private( $user_id ) ) {
+					$is_private = ! UM()->common()->users()->can_view_private_user_profile( $user_id );
+				}
+
 				/**
 				 * UM hook
 				 *
@@ -1712,7 +1721,7 @@ if ( ! class_exists( 'um\core\User' ) ) {
 				 * {"var":"$privacy","type":"bool","desc":"Profile Privacy"},
 				 * {"var":"$user_id","type":"int","desc":"User ID"}]
 				 * @change_log
-				 * ["Since: 2.0"]
+				 * ["Since: 2.0","Since 2.15.0 the default value is `true` when the profile is private and the current user can't view it."]
 				 * @usage
 				 * <?php add_filter( 'um_is_private_filter_hook', 'function_name', 10, 3 ); ?>
 				 * @example
@@ -1724,7 +1733,7 @@ if ( ! class_exists( 'um\core\User' ) ) {
 				 * }
 				 * ?>
 				 */
-				$bool = apply_filters( 'um_is_private_filter_hook', false, $privacy, $user_id );
+				$bool = apply_filters( 'um_is_private_filter_hook', $is_private, $privacy, $user_id );
 				return $bool;
 			}
 
