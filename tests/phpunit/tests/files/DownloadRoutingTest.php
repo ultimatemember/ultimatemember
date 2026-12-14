@@ -220,6 +220,46 @@ class UM_Files_DownloadRoutingTest extends UM_Files_TestCase {
 		$this->assertNull( $result['context'] );
 	}
 
+	/**
+	 * The photo route serves only the photo and its thumbnails, not other files from the user's folder.
+	 *
+	 * @dataProvider data_photo_route_filenames
+	 *
+	 * @param string $field    `profile_photo` or `cover_photo`.
+	 * @param string $filename Requested file name.
+	 * @param bool   $expected Whether the file is served.
+	 */
+	public function test_photo_route_serves_only_photo_files( $field, $filename, $expected ) {
+		$dir        = UM()->common()->filesystem()->get_user_uploads_dir( $this->owner_id );
+		$filesystem = UM()->common()->filesystem()::get_wp_filesystem();
+		foreach ( array( 'profile_photo-80x80.jpg', 'cover_photo.jpg', 'cover_photo-300.jpg', 'cover_photo-1.jpg', 'notes.txt' ) as $name ) {
+			$filesystem->put_contents( $dir . '/' . $name, 'content of ' . $name );
+		}
+		$this->act_as_viewer( 'member' );
+
+		$result = $this->download( $this->download_vars( $field, $filename ) );
+
+		$this->assertSame( $expected ? 'image' : null, $result['context'] );
+		$this->assertSame( ! $expected, $result['is_404'] );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public static function data_photo_route_filenames() {
+		return array(
+			'profile photo'                         => array( 'profile_photo', 'profile_photo.jpg', true ),
+			'profile photo thumbnail'               => array( 'profile_photo', 'profile_photo-80x80.jpg', true ),
+			'cover photo'                           => array( 'cover_photo', 'cover_photo.jpg', true ),
+			'cover photo thumbnail'                 => array( 'cover_photo', 'cover_photo-300.jpg', true ),
+			'cover photo with unique suffix'        => array( 'cover_photo', 'cover_photo-1.jpg', true ),
+			'file field upload (security)'          => array( 'profile_photo', 'passport.pdf', false ),
+			'public file field upload (security)'   => array( 'cover_photo', 'brochure.pdf', false ),
+			'other file in the folder (security)'   => array( 'profile_photo', 'notes.txt', false ),
+			'cover photo through the profile photo' => array( 'profile_photo', 'cover_photo.jpg', false ),
+		);
+	}
+
 	public function test_download_link_points_to_the_download_route() {
 		$this->act_as( $this->owner_id );
 
