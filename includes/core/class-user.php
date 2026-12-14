@@ -224,10 +224,41 @@ if ( ! class_exists( 'um\core\User' ) ) {
 		}
 
 		/**
-		 * @param $meta_ids
-		 * @param $object_id
-		 * @param $meta_key
-		 * @param $_meta_value
+		 * Change the cached users count (a `um_count_users_{$key}` transient) by the difference.
+		 *
+		 * The cached count is changed only when it exists. When it doesn't exist, it's left missing: the count is
+		 * calculated by the query on the next request (`UM()->query()->count_users_by_status()`,
+		 * `UM()->query()->get_pending_users_count()`), so the users counted by the query filters
+		 * (e.g. `um_admin_pending_queue_filter`) aren't lost. A not numeric cached value is deleted for the same reason.
+		 *
+		 * @since 2.15.0
+		 *
+		 * @param string $key  Transient key after the `um_count_users_` prefix: the account status or `pending_dot`.
+		 * @param int    $diff Count difference, 1 or -1.
+		 */
+		private function change_users_count_transient( $key, $diff ) {
+			$transient = "um_count_users_{$key}";
+
+			$count = get_transient( $transient );
+			if ( false === $count ) {
+				return;
+			}
+
+			if ( ! is_numeric( $count ) ) {
+				delete_transient( $transient );
+				return;
+			}
+
+			set_transient( $transient, max( 0, absint( $count ) + $diff ) );
+		}
+
+		/**
+		 * Update the cached users counts before the account status is changed.
+		 *
+		 * @param int    $meta_ids    Meta ID.
+		 * @param int    $object_id   User ID.
+		 * @param string $meta_key    Meta key.
+		 * @param mixed  $_meta_value New meta value.
 		 */
 		public function flush_um_count_users_transient_update( $meta_ids, $object_id, $meta_key, $_meta_value ) {
 			if ( 'account_status' !== $meta_key ) {
@@ -253,73 +284,28 @@ if ( ! class_exists( 'um\core\User' ) ) {
 			// related to the User role > Registration Options Metabox > Registration status 2nd and 3rd option
 			if ( ! in_array( $old, array( 'checkmail', 'pending' ), true ) ) {
 				// deduct old transient count
-				$count = get_transient( "um_count_users_{$old}" );
-				if ( false !== $count ) {
-					if ( ! is_numeric( $count ) ) {
-						delete_transient( "um_count_users_{$old}" );
-					} else {
-						if ( 0 < $count ) {
-							$count--;
-						} else {
-							$count = 0;
-						}
-						set_transient( "um_count_users_{$old}", $count );
-					}
-				}
+				$this->change_users_count_transient( $old, -1 );
 
 				if ( in_array( $old, $pending_statuses, true ) && ! in_array( $_meta_value, $pending_statuses, true ) ) {
-					// deduct old transient count
-					$count = get_transient( 'um_count_users_pending_dot' );
-					if ( false !== $count ) {
-						if ( ! is_numeric( $count ) ) {
-							delete_transient( 'um_count_users_pending_dot' );
-						} else {
-							if ( 0 < $count ) {
-								$count--;
-							} else {
-								$count = 0;
-							}
-							set_transient( 'um_count_users_pending_dot', $count );
-						}
-					}
+					$this->change_users_count_transient( 'pending_dot', -1 );
 				}
 			}
 
 			// add new transient count
-			$count = get_transient( "um_count_users_{$_meta_value}" );
-			if ( false !== $count ) {
-				if ( is_numeric( $count ) ) {
-					$count++;
-				} else {
-					$count = 1;
-				}
-			} else {
-				$count = 1;
-			}
-			set_transient( "um_count_users_{$_meta_value}", $count );
+			$this->change_users_count_transient( $_meta_value, 1 );
 
 			if ( in_array( $_meta_value, $pending_statuses, true ) && ! in_array( $old, $pending_statuses, true ) ) {
-				// add new transient count
-				$count = get_transient( 'um_count_users_pending_dot' );
-				if ( false !== $count ) {
-					if ( is_numeric( $count ) ) {
-						$count++;
-					} else {
-						$count = 1;
-					}
-				} else {
-					$count = 1;
-				}
-				set_transient( 'um_count_users_pending_dot', $count );
+				$this->change_users_count_transient( 'pending_dot', 1 );
 			}
 		}
 
-
 		/**
-		 * @param $meta_ids
-		 * @param $object_id
-		 * @param $meta_key
-		 * @param $_meta_value
+		 * Update the cached users counts after the account status is added.
+		 *
+		 * @param int    $meta_ids    Meta ID.
+		 * @param int    $object_id   User ID.
+		 * @param string $meta_key    Meta key.
+		 * @param mixed  $_meta_value Meta value.
 		 */
 		public function flush_um_count_users_transient_add( $meta_ids, $object_id, $meta_key, $_meta_value ) {
 			if ( 'account_status' !== $meta_key ) {
@@ -337,40 +323,20 @@ if ( ! class_exists( 'um\core\User' ) ) {
 			);
 
 			// add new transient count
-			$count = get_transient( "um_count_users_{$_meta_value}" );
-			if ( false !== $count ) {
-				if ( is_numeric( $count ) ) {
-					$count++;
-				} else {
-					$count = 1;
-				}
-			} else {
-				$count = 1;
-			}
-			set_transient( "um_count_users_{$_meta_value}", $count );
+			$this->change_users_count_transient( $_meta_value, 1 );
 
 			if ( in_array( $_meta_value, $pending_statuses, true ) ) {
-				// add new transient count
-				$pending_count = get_transient( 'um_count_users_pending_dot' );
-				if ( false !== $pending_count ) {
-					if ( is_numeric( $pending_count ) ) {
-						$pending_count++;
-					} else {
-						$pending_count = 1;
-					}
-				} else {
-					$pending_count = 1;
-				}
-				set_transient( 'um_count_users_pending_dot', $pending_count );
+				$this->change_users_count_transient( 'pending_dot', 1 );
 			}
 		}
 
-
 		/**
-		 * @param $meta_ids
-		 * @param $object_id
-		 * @param $meta_key
-		 * @param $_meta_value
+		 * Update the cached users counts before the account status is deleted.
+		 *
+		 * @param int[]  $meta_ids    Meta IDs.
+		 * @param int    $object_id   User ID.
+		 * @param string $meta_key    Meta key.
+		 * @param mixed  $_meta_value Meta value.
 		 */
 		public function flush_um_count_users_transient_delete( $meta_ids, $object_id, $meta_key, $_meta_value ) {
 			if ( 'account_status' !== $meta_key ) {
@@ -390,35 +356,10 @@ if ( ! class_exists( 'um\core\User' ) ) {
 			);
 
 			// deduct old transient count
-			$count = get_transient( "um_count_users_{$value}" );
-			if ( false !== $count ) {
-				if ( ! is_numeric( $count ) ) {
-					delete_transient( "um_count_users_{$value}" );
-				} else {
-					if ( 0 < $count ) {
-						$count--;
-					} else {
-						$count = 0;
-					}
-					set_transient( "um_count_users_{$value}", $count );
-				}
-			}
+			$this->change_users_count_transient( $value, -1 );
 
 			if ( in_array( $value, $pending_statuses, true ) ) {
-				// deduct old transient count
-				$count = get_transient( 'um_count_users_pending_dot' );
-				if ( false !== $count ) {
-					if ( ! is_numeric( $count ) ) {
-						delete_transient( 'um_count_users_pending_dot' );
-					} else {
-						if ( 0 < $count ) {
-							$count--;
-						} else {
-							$count = 0;
-						}
-						set_transient( 'um_count_users_pending_dot', $count );
-					}
-				}
+				$this->change_users_count_transient( 'pending_dot', -1 );
 			}
 		}
 
