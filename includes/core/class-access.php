@@ -23,6 +23,20 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 	class Access {
 
 		/**
+		 * Option with the version of the restricted content cache. A new version makes the cache invalid.
+		 *
+		 * @since 2.15.1
+		 */
+		const RESTRICTION_CACHE_VERSION = 'um_restriction_cache_version';
+
+		/**
+		 * Transient with the cached lists of posts and terms that have restriction settings.
+		 *
+		 * @since 2.15.1
+		 */
+		const RESTRICTION_CACHE = 'um_restriction_cache';
+
+		/**
 		 * If true then we use individual restrict content options
 		 * for post
 		 *
@@ -88,6 +102,16 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 
 			// Don't change hook and priority, because hooks for filtering queries are run before `init`.
 			add_action( 'plugins_loaded', array( &$this, 'initialize_hooks' ), 1 );
+
+			// Keep the restricted content cache up to date. See `get_restriction_candidates()`.
+			foreach ( array( 'post', 'term' ) as $meta_type ) {
+				add_action( "added_{$meta_type}_meta", array( $this, 'flush_restriction_cache_on_meta_change' ), 10, 3 );
+				add_action( "updated_{$meta_type}_meta", array( $this, 'flush_restriction_cache_on_meta_change' ), 10, 3 );
+				add_action( "deleted_{$meta_type}_meta", array( $this, 'flush_restriction_cache_on_meta_change' ), 10, 3 );
+			}
+			add_action( 'set_object_terms', array( $this, 'flush_restriction_cache_on_terms_added' ), 10, 6 );
+			add_action( 'deleted_term_relationships', array( $this, 'flush_restriction_cache_on_terms_removed' ), 10, 3 );
+			add_action( 'update_option_um_options', array( $this, 'flush_restriction_cache_on_settings_change' ), 10, 2 );
 		}
 
 		/**
@@ -180,8 +204,6 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 				return $exclude_posts;
 			}
 
-			// @todo using Object Cache `wp_cache_get()` `wp_cache_set()` functions
-
 			// `force` cache contains all restricted post IDs we can get them all from cache instead new queries
 			if ( ! empty( $force_cache_key ) && array_key_exists( $force_cache_key, $cache ) ) {
 				$post_ids = $cache[ $force_cache_key ];
@@ -195,129 +217,10 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 					}
 				}
 			} else {
-				$restricted_posts = UM()->options()->get( 'restricted_access_post_metabox' );
-				if ( ! empty( $restricted_posts ) ) {
-					$restricted_posts = array_keys( $restricted_posts );
-					if ( ! empty( $post_types ) ) {
-						$restricted_posts = array_intersect( $post_types, $restricted_posts );
-					}
-				}
-
-				if ( ! empty( $restricted_posts ) ) {
-					$this->ignore_exclude = true;
-					// exclude all posts assigned to current term without individual restriction settings
-					$post_ids = get_posts(
-						array(
-							'fields'      => 'ids',
-							'post_status' => 'any',
-							'post_type'   => $restricted_posts,
-							'numberposts' => -1,
-							'meta_query'  => array(
-								array(
-									'key'     => 'um_content_restriction',
-									'compare' => 'EXISTS',
-								),
-							),
-						)
-					);
-
-					$this->ignore_exclude = false;
-				}
-
-				$post_ids = empty( $post_ids ) ? array() : $post_ids;
-
-				$restricted_taxonomies = UM()->options()->get( 'restricted_access_taxonomy_metabox' );
-
-				if ( ! empty( $restricted_taxonomies ) ) {
-					$restricted_taxonomies = array_keys( $restricted_taxonomies );
-					foreach ( $restricted_taxonomies as $k => $taxonomy ) {
-						if ( ! taxonomy_exists( $taxonomy ) ) {
-							unset( $restricted_taxonomies[ $k ] );
-						}
-					}
-					$restricted_taxonomies = array_values( $restricted_taxonomies );
-
-					if ( ! empty( $post_types ) ) {
-						$taxonomies = array();
-						foreach ( $post_types as $p_t ) {
-							$taxonomies = array_merge( $taxonomies, get_object_taxonomies( $p_t ) );
-						}
-						$restricted_taxonomies = array_intersect( $taxonomies, $restricted_taxonomies );
-					}
-				}
-
-				if ( ! empty( $restricted_taxonomies ) ) {
-					global $wpdb;
-
-					$terms = $wpdb->get_results(
-						"SELECT tm.term_id AS term_id,
-								tt.taxonomy AS taxonomy
-						FROM {$wpdb->termmeta} tm
-						LEFT JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = tm.term_id
-						WHERE tm.meta_key = 'um_content_restriction' AND
-							  tt.taxonomy IN('" . implode( "','", $restricted_taxonomies ) . "')",
-						ARRAY_A
-					);
-
-					if ( ! empty( $terms ) ) {
-						foreach ( $terms as $term ) {
-							if ( ! $this->is_restricted_term( $term['term_id'] ) ) {
-								continue;
-							}
-
-							$taxonomy_data = get_taxonomy( $term['taxonomy'] );
-
-							$this->ignore_exclude = true;
-							// exclude all posts assigned to current term without individual restriction settings
-							$posts = get_posts(
-								array(
-									'fields'      => 'ids',
-									'post_status' => 'any',
-									'post_type'   => $taxonomy_data->object_type,
-									'numberposts' => -1,
-									'tax_query'   => array(
-										array(
-											'taxonomy' => $term['taxonomy'],
-											'field'    => 'id',
-											'terms'    => $term['term_id'],
-										),
-									),
-									'meta_query'  => array(
-										'relation' => 'OR',
-										array(
-											'relation' => 'AND',
-											array(
-												'key'     => 'um_content_restriction',
-												'value'   => 's:26:"_um_custom_access_settings";s:1:"1"',
-												'compare' => 'NOT LIKE',
-											),
-											array(
-												'key'     => 'um_content_restriction',
-												'value'   => 's:26:"_um_custom_access_settings";b:1',
-												'compare' => 'NOT LIKE',
-											),
-										),
-										array(
-											'key'     => 'um_content_restriction',
-											'compare' => 'NOT EXISTS',
-										),
-									),
-								)
-							);
-							$this->ignore_exclude = false;
-
-							if ( empty( $posts ) ) {
-								continue;
-							}
-
-							$post_ids = array_merge( $post_ids, $posts );
-						}
-					}
-				}
+				// Posts that can be restricted. Whether they are restricted for the current user is checked below.
+				$post_ids = $this->get_restriction_candidates( $post_types );
 
 				if ( ! empty( $post_ids ) ) {
-					$post_ids = array_unique( $post_ids );
-
 					foreach ( $post_ids as $post_id ) {
 						// handle every post privacy setting based on post type maybe it's inactive for now
 						// if individual restriction is enabled then get post terms restriction settings
@@ -339,6 +242,444 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 
 			$cache[ $cache_key ] = $exclude_posts;
 			return $exclude_posts;
+		}
+
+		/**
+		 * Get the IDs of the posts that can be restricted, for `exclude_posts_array()`.
+		 *
+		 * These are the posts with their own restriction settings turned on ("Restrict access to this post?") and the
+		 * posts in the terms that are restricted for the current user. Other posts can't be restricted, because
+		 * `get_post_privacy_settings()` returns false for them. Whether a post is restricted for the current user is
+		 * checked with `is_restricted()` afterwards.
+		 *
+		 * Which posts and terms have restriction settings, and which posts are in a term, doesn't depend on the user,
+		 * so it's cached between requests (see `get_restriction_cache()`). The post types and statuses and the
+		 * restrictions of the terms are checked on every request.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param array|string|false $post_types Post types to get the posts of. All restricted post types if empty.
+		 *
+		 * @return int[] Post IDs.
+		 */
+		public function get_restriction_candidates( $post_types = false ) {
+			if ( ! empty( $post_types ) && ! is_array( $post_types ) ) {
+				$post_types = array( $post_types );
+			}
+
+			$restricted_post_types = UM()->options()->get( 'restricted_access_post_metabox' );
+			$restricted_post_types = ! empty( $restricted_post_types ) && is_array( $restricted_post_types ) ? array_keys( $restricted_post_types ) : array();
+			if ( ! empty( $post_types ) ) {
+				$restricted_post_types = array_intersect( $post_types, $restricted_post_types );
+			}
+
+			$restricted_taxonomies = UM()->options()->get( 'restricted_access_taxonomy_metabox' );
+			$restricted_taxonomies = ! empty( $restricted_taxonomies ) && is_array( $restricted_taxonomies ) ? array_filter( array_keys( $restricted_taxonomies ), 'taxonomy_exists' ) : array();
+			if ( ! empty( $restricted_taxonomies ) && ! empty( $post_types ) ) {
+				$taxonomies = array();
+				foreach ( $post_types as $post_type ) {
+					$taxonomies = array_merge( $taxonomies, get_object_taxonomies( $post_type ) );
+				}
+				$restricted_taxonomies = array_intersect( $taxonomies, $restricted_taxonomies );
+			}
+
+			if ( empty( $restricted_post_types ) && empty( $restricted_taxonomies ) ) {
+				return array();
+			}
+
+			$cache = $this->get_restriction_cache();
+
+			// Post IDs => post types they may have.
+			$groups = array();
+			if ( ! empty( $restricted_post_types ) && ! empty( $cache['posts'] ) ) {
+				$groups[] = array( $cache['posts'], $restricted_post_types );
+			}
+
+			if ( ! empty( $restricted_taxonomies ) ) {
+				$term_ids = array_keys( array_intersect( $cache['terms'], $restricted_taxonomies ) );
+				if ( ! empty( $term_ids ) ) {
+					// Terms and their meta for `is_restricted_term()`.
+					_prime_term_caches( $term_ids );
+
+					$restricted_term_ids = array();
+					foreach ( $term_ids as $term_id ) {
+						if ( $this->is_restricted_term( $term_id ) ) {
+							$restricted_term_ids[] = $term_id;
+						}
+					}
+
+					foreach ( $this->add_restriction_cache_term_posts( $cache, $restricted_term_ids ) as $term_id => $term_post_ids ) {
+						$taxonomy = get_taxonomy( $cache['terms'][ $term_id ] );
+						if ( ! empty( $term_post_ids ) && $taxonomy && ! empty( $taxonomy->object_type ) ) {
+							$groups[] = array( $term_post_ids, (array) $taxonomy->object_type );
+						}
+					}
+				}
+			}
+
+			$this->save_restriction_cache( $cache );
+
+			if ( empty( $groups ) ) {
+				return array();
+			}
+
+			$all_post_ids = array();
+			foreach ( $groups as $group ) {
+				$all_post_ids = array_merge( $all_post_ids, $group[0] );
+			}
+			$all_post_ids = array_values( array_unique( array_map( 'absint', $all_post_ids ) ) );
+
+			// Post types of the posts, without the statuses that `'post_status' => 'any'` skips (trash, auto-draft...).
+			global $wpdb;
+			$skipped_statuses = array_values( get_post_stati( array( 'exclude_from_search' => true ) ) );
+			$status_sql       = '';
+			if ( ! empty( $skipped_statuses ) ) {
+				$status_sql = ' AND post_status NOT IN (' . implode( ',', array_fill( 0, count( $skipped_statuses ), '%s' ) ) . ')';
+			}
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders are built above.
+			$post_types_by_id = $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_type FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $all_post_ids ), '%d' ) ) . "){$status_sql}", array_merge( $all_post_ids, $skipped_statuses ) ), OBJECT_K );
+
+			$post_ids = array();
+			foreach ( $groups as $group ) {
+				foreach ( $group[0] as $post_id ) {
+					if ( isset( $post_types_by_id[ $post_id ] ) && in_array( $post_types_by_id[ $post_id ]->post_type, $group[1], true ) ) {
+						$post_ids[ $post_id ] = (int) $post_id;
+					}
+				}
+			}
+			$post_ids = array_values( $post_ids );
+
+			// The posts and their meta for `is_restricted()` and `get_post_privacy_settings()`.
+			_prime_post_caches( $post_ids, false, true );
+
+			return $post_ids;
+		}
+
+		/**
+		 * Get the restricted content cache: the lists that `get_restriction_candidates()` needs and that don't depend
+		 * on the current user.
+		 *
+		 * - `posts`: IDs of the posts with their own restriction settings turned on, of any post type and status.
+		 * - `terms`: term ID => taxonomy, for the terms with restriction settings.
+		 * - `term_posts`: term ID => IDs of the objects in the term. Added by `add_restriction_cache_term_posts()` the
+		 *   first time the term is restricted for a visitor.
+		 *
+		 * It's a transient, so a persistent object cache keeps it in memory. It's valid while its version is the current
+		 * one, see `flush_restriction_cache()`.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @return array
+		 */
+		private function get_restriction_cache() {
+			// Read the version before the lists: a change while they are read gives a new version, and the lists aren't used.
+			$version = $this->is_restriction_cache_enabled() ? $this->get_restriction_cache_version() : '';
+
+			$cache = '' !== $version ? get_transient( self::RESTRICTION_CACHE ) : false;
+			if ( ! is_array( $cache ) || ! isset( $cache['version'] ) || $version !== $cache['version'] ) {
+				$cache = array(
+					'version'    => $version,
+					'term_posts' => array(),
+				);
+			}
+
+			if ( ! isset( $cache['posts'] ) ) {
+				$cache['posts']   = $this->query_posts_with_restriction();
+				$cache['changed'] = true;
+			}
+
+			if ( ! isset( $cache['terms'] ) ) {
+				$cache['terms']   = $this->query_terms_with_restriction();
+				$cache['changed'] = true;
+			}
+
+			return $cache;
+		}
+
+		/**
+		 * Add the IDs of the objects in the given terms to the restricted content cache.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param array $cache    Restricted content cache, see `get_restriction_cache()`.
+		 * @param int[] $term_ids Term IDs.
+		 *
+		 * @return array Term ID => object IDs, for the given terms.
+		 */
+		private function add_restriction_cache_term_posts( &$cache, $term_ids ) {
+			$missing = array_values( array_diff( array_map( 'absint', $term_ids ), array_keys( $cache['term_posts'] ) ) );
+			if ( ! empty( $missing ) ) {
+				global $wpdb;
+
+				// Only the objects that have the term itself, as `get_post_privacy_settings()` reads the restriction from
+				// the terms of the post, not from their parents.
+				$rows = $wpdb->get_results(
+					$wpdb->prepare(
+						// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders are built here.
+						"SELECT tt.term_id, tt.taxonomy, tr.object_id FROM {$wpdb->term_relationships} tr INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id WHERE tt.term_id IN (" . implode( ',', array_fill( 0, count( $missing ), '%d' ) ) . ')',
+						$missing
+					)
+				);
+
+				foreach ( $missing as $term_id ) {
+					$cache['term_posts'][ $term_id ] = array();
+				}
+				foreach ( $rows as $row ) {
+					if ( isset( $cache['terms'][ $row->term_id ] ) && $cache['terms'][ $row->term_id ] === $row->taxonomy ) {
+						$cache['term_posts'][ (int) $row->term_id ][] = (int) $row->object_id;
+					}
+				}
+				$cache['changed'] = true;
+			}
+
+			return array_intersect_key( $cache['term_posts'], array_flip( $term_ids ) );
+		}
+
+		/**
+		 * Save the restricted content cache if it has changed.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param array $cache Restricted content cache, see `get_restriction_cache()`.
+		 */
+		private function save_restriction_cache( $cache ) {
+			if ( empty( $cache['changed'] ) || '' === $cache['version'] ) {
+				return;
+			}
+
+			unset( $cache['changed'] );
+			set_transient( self::RESTRICTION_CACHE, $cache, DAY_IN_SECONDS );
+		}
+
+		/**
+		 * Get the IDs of the posts with their own restriction settings turned on.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @return int[] Post IDs.
+		 */
+		private function query_posts_with_restriction() {
+			global $wpdb;
+
+			// Settings saved with "Restrict access to this post?" off are skipped in the query, the rest is checked as in
+			// `get_post_privacy_settings()`.
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value NOT LIKE %s",
+					'um_content_restriction',
+					'%' . $wpdb->esc_like( 's:26:"_um_custom_access_settings";b:0;' ) . '%'
+				)
+			);
+
+			$post_ids = array();
+			foreach ( $rows as $row ) {
+				$restriction = um_maybe_unserialize( $row->meta_value );
+				if ( is_array( $restriction ) && ! empty( $restriction['_um_custom_access_settings'] ) ) {
+					$post_ids[] = (int) $row->post_id;
+				}
+			}
+
+			return array_values( array_unique( $post_ids ) );
+		}
+
+		/**
+		 * Get the terms with restriction settings.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @return array Term ID => taxonomy.
+		 */
+		private function query_terms_with_restriction() {
+			global $wpdb;
+
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT tm.term_id, tt.taxonomy FROM {$wpdb->termmeta} tm INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = tm.term_id WHERE tm.meta_key = %s",
+					'um_content_restriction'
+				)
+			);
+
+			$terms = array();
+			foreach ( $rows as $row ) {
+				$terms[ (int) $row->term_id ] = $row->taxonomy;
+			}
+
+			return $terms;
+		}
+
+		/**
+		 * Get the current version of the restricted content cache.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @return string
+		 */
+		private function get_restriction_cache_version() {
+			$version = get_option( self::RESTRICTION_CACHE_VERSION );
+			if ( ! is_string( $version ) || '' === $version ) {
+				$version = $this->flush_restriction_cache();
+			}
+
+			return $version;
+		}
+
+		/**
+		 * Whether the restricted content cache is used.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @return bool
+		 */
+		private function is_restriction_cache_enabled() {
+			/**
+			 * Filters whether the lists of posts and terms with restriction settings are cached between requests.
+			 *
+			 * The cache is flushed when the restriction settings of a post or term, the restricted terms of a post, or
+			 * the restricted post types and taxonomies in the settings change through the WordPress API. Turn it off if
+			 * they are changed in the database directly.
+			 *
+			 * @param {bool} $enabled Whether the cache is used. Default `true`.
+			 *
+			 * @return {bool} Whether the cache is used.
+			 *
+			 * @since 2.15.1
+			 * @hook um_restriction_cache_enabled
+			 *
+			 * @example <caption>Don't cache the restricted posts between requests.</caption>
+			 * add_filter( 'um_restriction_cache_enabled', '__return_false' );
+			 */
+			return (bool) apply_filters( 'um_restriction_cache_enabled', true );
+		}
+
+		/**
+		 * Make the restricted content cache invalid.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @return string The new cache version.
+		 */
+		public function flush_restriction_cache() {
+			$version = wp_generate_uuid4();
+			update_option( self::RESTRICTION_CACHE_VERSION, $version, true );
+
+			return $version;
+		}
+
+		/**
+		 * Flush the restricted content cache when the restriction settings of a post or term change.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param int|int[] $meta_ids  Meta ID(s).
+		 * @param int       $object_id Post or term ID.
+		 * @param string    $meta_key  Meta key.
+		 */
+		public function flush_restriction_cache_on_meta_change( $meta_ids, $object_id, $meta_key ) {
+			if ( 'um_content_restriction' === $meta_key ) {
+				$this->flush_restriction_cache();
+			}
+		}
+
+		/**
+		 * Flush the restricted content cache when a post gets a term with restriction settings.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param int    $object_id  Object ID.
+		 * @param array  $terms      Terms.
+		 * @param array  $tt_ids     Term taxonomy IDs.
+		 * @param string $taxonomy   Taxonomy.
+		 * @param bool   $append     Whether the terms were appended.
+		 * @param array  $old_tt_ids Term taxonomy IDs before.
+		 */
+		public function flush_restriction_cache_on_terms_added( $object_id, $terms, $tt_ids, $taxonomy, $append, $old_tt_ids ) {
+			// Removed terms are handled on `deleted_term_relationships`.
+			$added = array_diff( array_map( 'absint', (array) $tt_ids ), array_map( 'absint', (array) $old_tt_ids ) );
+			if ( $this->has_terms_with_restriction( $added, $taxonomy ) ) {
+				$this->flush_restriction_cache();
+			}
+		}
+
+		/**
+		 * Flush the restricted content cache when a post loses a term with restriction settings.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param int    $object_id Object ID.
+		 * @param array  $tt_ids    Term taxonomy IDs.
+		 * @param string $taxonomy  Taxonomy.
+		 */
+		public function flush_restriction_cache_on_terms_removed( $object_id, $tt_ids, $taxonomy ) {
+			if ( $this->has_terms_with_restriction( (array) $tt_ids, $taxonomy ) ) {
+				$this->flush_restriction_cache();
+			}
+		}
+
+		/**
+		 * Whether some of the terms have restriction settings, in a taxonomy enabled for restriction.
+		 *
+		 * The cache only lists the objects of the terms with restriction settings, so other terms don't need a flush.
+		 * A term that gets restriction settings later flushes the cache on its own.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param array  $tt_ids   Term taxonomy IDs.
+		 * @param string $taxonomy Taxonomy.
+		 *
+		 * @return bool
+		 */
+		private function has_terms_with_restriction( $tt_ids, $taxonomy ) {
+			$tt_ids = array_values( array_filter( array_map( 'absint', $tt_ids ) ) );
+			if ( empty( $tt_ids ) || ! $this->is_restricted_taxonomy_setting( $taxonomy ) ) {
+				return false;
+			}
+
+			global $wpdb;
+			$found = $wpdb->get_var(
+				$wpdb->prepare(
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- placeholders are built here.
+					"SELECT 1 FROM {$wpdb->term_taxonomy} tt INNER JOIN {$wpdb->termmeta} tm ON tm.term_id = tt.term_id WHERE tm.meta_key = %s AND tt.term_taxonomy_id IN (" . implode( ',', array_fill( 0, count( $tt_ids ), '%d' ) ) . ') LIMIT 1',
+					array_merge( array( 'um_content_restriction' ), $tt_ids )
+				)
+			);
+
+			return ! empty( $found );
+		}
+
+		/**
+		 * Flush the restricted content cache when the restricted post types or taxonomies change in the settings.
+		 *
+		 * The terms of posts aren't tracked for taxonomies that aren't restricted, so the cache has to be rebuilt when
+		 * a taxonomy is restricted again.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param mixed $old_value Old settings.
+		 * @param mixed $value     New settings.
+		 */
+		public function flush_restriction_cache_on_settings_change( $old_value, $value ) {
+			foreach ( array( 'restricted_access_post_metabox', 'restricted_access_taxonomy_metabox' ) as $key ) {
+				$old = is_array( $old_value ) && isset( $old_value[ $key ] ) ? $old_value[ $key ] : null;
+				$new = is_array( $value ) && isset( $value[ $key ] ) ? $value[ $key ] : null;
+				if ( $old !== $new ) {
+					$this->flush_restriction_cache();
+					return;
+				}
+			}
+		}
+
+		/**
+		 * Whether the taxonomy is enabled for restriction in the settings.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param string $taxonomy Taxonomy.
+		 *
+		 * @return bool
+		 */
+		private function is_restricted_taxonomy_setting( $taxonomy ) {
+			$restricted_taxonomies = UM()->options()->get( 'restricted_access_taxonomy_metabox' );
+			return ! empty( $restricted_taxonomies ) && is_array( $restricted_taxonomies ) && array_key_exists( $taxonomy, $restricted_taxonomies );
 		}
 
 		/**
@@ -396,8 +737,10 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 					'hide_empty'        => false,
 					'fields'            => 'ids',
 					'meta_query'        => array(
-						'key'     => 'um_content_restriction',
-						'compare' => 'EXISTS',
+						array(
+							'key'     => 'um_content_restriction',
+							'compare' => 'EXISTS',
+						),
 					),
 					'um_ignore_exclude' => true,
 				)
