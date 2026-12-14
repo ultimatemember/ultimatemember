@@ -566,6 +566,121 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 		}
 
 		/**
+		 * Get the attributes that tell browsers what an input is for.
+		 *
+		 * `autocomplete` lets browsers and password managers fill the field in and save the login. `inputmode` makes
+		 * phones show the matching keyboard (email, phone number, URL). The input type stays as it is, so CSS and
+		 * scripts that target `input[type="text"]` keep working and UM's own validation messages are shown.
+		 *
+		 * Text and phone fields without a known purpose keep `autocomplete="off"` or their own value. A stored `off`
+		 * counts as not set, because it was the default of every field, the email field included.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param string $key  Field key. For the extra password inputs: `current_{$key}` and `confirm_{$key}`.
+		 * @param array  $data Field data.
+		 *
+		 * @return array Attribute values by attribute name.
+		 */
+		public function get_input_hints( $key, $data ) {
+			$type     = array_key_exists( 'type', $data ) ? $data['type'] : '';
+			$validate = array_key_exists( 'validate', $data ) ? $data['validate'] : '';
+
+			$hints = array();
+			if ( ! empty( $data['autocomplete'] ) && 'off' !== $data['autocomplete'] ) {
+				$hints['autocomplete'] = $data['autocomplete'];
+			}
+
+			if ( 'password' === $type ) {
+				// The current password on the Login form and wherever the Account page asks for it to confirm a change.
+				$is_current = 'login' === $this->set_mode || 'single_user_password' === $key || 0 === strpos( $key, 'current_' );
+
+				$hints += array(
+					'autocomplete'   => $is_current ? 'current-password' : 'new-password',
+					'autocapitalize' => 'off', // When the password is shown as text.
+					'spellcheck'     => 'false',
+				);
+			} else {
+				$purposes = array(
+					'user_login'    => 'username',
+					'username'      => 'username', // Username or email on the Login form.
+					'username_b'    => 'username', // Username or email on the Password Reset form.
+					'user_email'    => 'email',
+					'first_name'    => 'given-name',
+					'last_name'     => 'family-name',
+					'nickname'      => 'nickname',
+					'user_url'      => 'url',
+					'phone_number'  => 'tel',
+					'mobile_number' => 'tel',
+				);
+				if ( array_key_exists( $key, $purposes ) ) {
+					$hints += array( 'autocomplete' => $purposes[ $key ] );
+				} elseif ( in_array( $type, array( 'text', 'tel' ), true ) ) {
+					// Other fields, e.g. a secondary email, aren't filled with the user's own details.
+					$hints += array( 'autocomplete' => 'off' );
+				}
+
+				if ( in_array( $validate, array( 'email', 'unique_email' ), true ) ) {
+					$hints['inputmode'] = 'email';
+				} elseif ( 'tel' === $type || 'phone_number' === $validate ) {
+					$hints['inputmode'] = 'tel';
+				} elseif ( in_array( $type, array( 'url', 'oembed' ), true ) ) {
+					$hints['inputmode'] = 'url';
+				}
+
+				$is_login_name = in_array( $key, array( 'user_login', 'username', 'username_b' ), true );
+				if ( $is_login_name || ( isset( $hints['inputmode'] ) && 'tel' !== $hints['inputmode'] ) ) {
+					$hints['autocapitalize'] = 'off';
+					$hints['spellcheck']     = 'false';
+				}
+			}
+
+			/**
+			 * Filters the attributes that tell browsers what an input is for.
+			 *
+			 * @since 2.15.1
+			 * @hook  um_field_input_hints
+			 *
+			 * @param {array}  $hints Attribute values by attribute name: `autocomplete`, `inputmode`, `autocapitalize`, `spellcheck`.
+			 * @param {string} $key   Field key. For the extra password inputs: `current_{$key}` and `confirm_{$key}`.
+			 * @param {array}  $data  Field data.
+			 * @param {string} $mode  Form mode, e.g. `login`, `register`, `profile`, `account` or `password`.
+			 *
+			 * @return {array} Attribute values by attribute name.
+			 *
+			 * @example <caption>Let browsers fill in a custom "Company" field.</caption>
+			 * function my_field_input_hints( $hints, $key ) {
+			 *     if ( 'company' === $key ) {
+			 *         $hints['autocomplete'] = 'organization';
+			 *     }
+			 *     return $hints;
+			 * }
+			 * add_filter( 'um_field_input_hints', 'my_field_input_hints', 10, 2 );
+			 */
+			return apply_filters( 'um_field_input_hints', $hints, $key, $data, $this->set_mode );
+		}
+
+		/**
+		 * Get the input hint attributes as HTML.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @see get_input_hints()
+		 *
+		 * @param string $key  Field key.
+		 * @param array  $data Field data.
+		 *
+		 * @return string Attributes with a leading space, e.g. ` autocomplete="email" inputmode="email"`.
+		 */
+		public function input_hints_attributes( $key, $data ) {
+			$html = '';
+			foreach ( (array) $this->get_input_hints( $key, $data ) as $attribute => $value ) {
+				$html .= ' ' . sanitize_key( $attribute ) . '="' . esc_attr( $value ) . '"';
+			}
+			return $html;
+		}
+
+		/**
 		 * Print field error.
 		 *
 		 * @since 2.7.0 Added $input_id attribute.
@@ -2323,8 +2438,6 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 			 */
 			$disabled = apply_filters( 'um_is_field_disabled', $disabled, $data );
 
-			$autocomplete = array_key_exists( 'autocomplete', $data ) ? $data['autocomplete'] : 'off';
-
 			$classes = '';
 			if ( array_key_exists( 'classes', $data ) ) {
 				$classes = explode( ' ', $data['classes'] );
@@ -2479,7 +2592,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$field_name  = $key . $form_suffix;
 					$field_value = $this->field_value( $key, $default, $data );
 
-					$output .= '<input ' . $disabled . ' autocomplete="' . esc_attr( $autocomplete ) . '" class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
+					$output .= '<input ' . $disabled . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
 
 						</div>';
 
@@ -2556,12 +2669,12 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 
 						if ( UM()->options()->get( 'toggle_password' ) ) {
 							$output .= '<div class="um-field-area-password">
-									<input class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
+									<input' . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
 									<span class="um-toggle-password"><i class="um-icon-eye"></i></span>
 								</div>
 							</div>';
 						} else {
-							$output .= '<input class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
+							$output .= '<input' . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
 
 							</div>';
 						}
@@ -2594,12 +2707,12 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 
 							if ( UM()->options()->get( 'toggle_password' ) ) {
 								$output .= '<div class="um-field-area-password">
-										<input class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
+										<input' . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
 										<span class="um-toggle-password"><i class="um-icon-eye"></i></span>
 									</div>
 								</div>';
 							} else {
-								$output .= '<input class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
+								$output .= '<input' . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
 
 								</div>';
 							}
@@ -2642,12 +2755,12 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 						$field_value = $this->field_value( $key, $default, $data );
 						if ( UM()->options()->get( 'toggle_password' ) ) {
 							$output .= '<div class="um-field-area-password">
-									<input class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $key . $form_suffix ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $name ) . '/>
+									<input' . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $key . $form_suffix ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $name ) . '/>
 									<span class="um-toggle-password"><i class="um-icon-eye"></i></span>
 								</div>
 							</div>';
 						} else {
-							$output .= '<input class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $key . $form_suffix ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $name ) . '/>
+							$output .= '<input' . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $key . $form_suffix ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $name ) . '/>
 
 							</div>';
 						}
@@ -2696,9 +2809,9 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 							}
 
 							if ( UM()->options()->get( 'toggle_password' ) ) {
-								$output .= '<div class="um-field-area-password"><input class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $key . $form_suffix ) . '" value="' . esc_attr( $this->field_value( $key, $default, $data ) ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $name ) . '/><span class="um-toggle-password"><i class="um-icon-eye"></i></span></div>';
+								$output .= '<div class="um-field-area-password"><input' . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $key . $form_suffix ) . '" value="' . esc_attr( $this->field_value( $key, $default, $data ) ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $name ) . '/><span class="um-toggle-password"><i class="um-icon-eye"></i></span></div>';
 							} else {
-								$output .= '<input class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $key . $form_suffix ) . '" value="' . esc_attr( $this->field_value( $key, $default, $data ) ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $name ) . '/>';
+								$output .= '<input' . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $key . $form_suffix ) . '" value="' . esc_attr( $this->field_value( $key, $default, $data ) ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $name ) . '/>';
 							}
 
 							$output .= '</div>';
@@ -2731,7 +2844,7 @@ if ( ! class_exists( 'um\core\Fields' ) ) {
 					$field_name  = $key . $form_suffix;
 					$field_value = $this->field_value( $key, $default, $data );
 
-					$output .= '<input  ' . $disabled . '  class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
+					$output .= '<input  ' . $disabled . $this->input_hints_attributes( $key, $data ) . ' class="' . esc_attr( $this->get_class( $key, $data ) ) . '" type="' . esc_attr( $input ) . '" name="' . esc_attr( $field_name ) . '" id="' . esc_attr( $field_name ) . '" value="' . esc_attr( $field_value ) . '" placeholder="' . esc_attr( $placeholder ) . '" data-validate="' . esc_attr( $validate ) . '" data-key="' . esc_attr( $key ) . '" ' . $this->aria_valid_attributes( $this->is_error( $key ), $field_name ) . '/>
 
 						</div>';
 
