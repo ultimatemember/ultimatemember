@@ -13,7 +13,7 @@ if ( ! class_exists( 'UM' ) ) {
 	 * @version 2.0
 	 *
 	 * @method UM_bbPress_API bbPress_API()
-	 * @method UM_Followers_API Followers_API()
+	 * @method UM_Followers Followers()
 	 * @method UM_Friends_API Friends_API()
 	 * @method UM_Mailchimp Mailchimp()
 	 * @method UM_Messaging Messaging()
