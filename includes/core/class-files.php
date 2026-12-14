@@ -338,6 +338,12 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 					}
 					$field_value = wp_basename( $url );
 				}
+
+				// Only the user's photo and its thumbnails can be served here, not other files from the user's folder.
+				if ( ! $this->is_user_photo_filename( $user_id, $field_key, $field_value ) ) {
+					$wp_query->set_404();
+					return;
+				}
 			}
 
 			if ( 'file' === $download_type ) {
@@ -348,6 +354,35 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 
 			um_reset_user();
 			$wp_query->set_404();
+		}
+
+		/**
+		 * Checks that the file name requested through the profile or cover photo download route belongs to that photo.
+		 *
+		 * Accepted: the file name stored in the user meta, the original `{field_key}.{ext}` and its thumbnails
+		 * `{field_key}-{size}.{ext}` / `{field_key}-{width}x{height}.{ext}`.
+		 *
+		 * @since 2.15.0
+		 *
+		 * @param int    $user_id   User ID.
+		 * @param string $field_key `profile_photo` or `cover_photo`.
+		 * @param string $filename  Requested file name.
+		 *
+		 * @return bool
+		 */
+		private function is_user_photo_filename( $user_id, $field_key, $filename ) {
+			if ( ! is_string( $filename ) || '' === $filename || wp_basename( $filename ) !== $filename ) {
+				return false;
+			}
+
+			$stored = get_user_meta( $user_id, $field_key, true );
+			if ( is_string( $stored ) && '' !== $stored && wp_basename( $stored ) === $filename ) {
+				return true;
+			}
+
+			$pattern = '/^' . preg_quote( $field_key, '/' ) . '(?:-\d+(?:x\d+)?)?\.(?:jpe?g|jpe|png|gif|webp|avif|bmp|heic|heif)$/i';
+
+			return 1 === preg_match( $pattern, $filename );
 		}
 
 		/**
