@@ -2447,8 +2447,26 @@ if ( ! class_exists( 'um\admin\core\Admin_Settings' ) ) {
 
 			$this->settings_structure = $temp_structure; // Don't remove this temp variable. Internal workaround for Email Tab integration.
 
-			echo '<div id="um-settings-wrap" class="wrap"><h1>' . esc_html__( 'Ultimate Member - Settings', 'ultimate-member' ) . '</h1>';
-
+			echo '<div id="um-settings-wrap" class="wrap">';
+			?>
+			<h1><?php esc_html_e( 'Ultimate Member - Settings', 'ultimate-member' ); ?></h1>
+			<?php // Admin notices go here, so that the search stays right above the tabs it searches. ?>
+			<hr class="wp-header-end" />
+			<?php // Shown by settings.js, which also fills the results. ?>
+			<div class="um-settings-search" hidden>
+				<label for="um-settings-search-input" class="screen-reader-text"><?php esc_html_e( 'Search settings', 'ultimate-member' ); ?></label>
+				<span class="dashicons dashicons-search" aria-hidden="true"></span>
+				<input type="search" id="um-settings-search-input" class="um-settings-search-input" placeholder="<?php esc_attr_e( 'Search all settings, e.g. "gravatar" or "redirect"…', 'ultimate-member' ); ?>" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="um-settings-search-results" aria-describedby="um-settings-search-help" />
+				<kbd class="um-settings-search-shortcut" title="<?php esc_attr_e( 'Press / to search settings', 'ultimate-member' ); ?>" aria-hidden="true">/</kbd>
+				<div class="um-settings-search-dropdown" hidden>
+					<ul id="um-settings-search-results" class="um-settings-search-results" role="listbox" aria-label="<?php esc_attr_e( 'Settings', 'ultimate-member' ); ?>"></ul>
+					<p class="um-settings-search-empty" hidden></p>
+					<p class="um-settings-search-footer" aria-hidden="true"><?php esc_html_e( '↑↓ to move · Enter to open · Esc to close', 'ultimate-member' ); ?></p>
+				</div>
+				<p id="um-settings-search-help" class="screen-reader-text"><?php esc_html_e( 'Searches all settings tabs. Use the up and down arrow keys to choose a result and Enter to open it.', 'ultimate-member' ); ?></p>
+				<p class="um-settings-search-status screen-reader-text" role="status" aria-live="polite"></p>
+			</div>
+			<?php
 			echo $this->generate_tabs_menu() . $this->generate_subtabs_menu( $current_tab );
 
 			echo '<div class="clear"></div>';
@@ -2698,6 +2716,354 @@ if ( ! class_exists( 'um\admin\core\Admin_Settings' ) ) {
 					);
 				}
 			}
+		}
+
+		/**
+		 * Build the list that the search box on the Settings screen looks through.
+		 *
+		 * Walks the whole settings structure, core and extensions alike (tab > section > form section > fields),
+		 * and adds the email notifications, which have screens of their own. Entries come in the order they
+		 * appear on the screens: one per tab, section, form section, option and email notification.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @return array[] {
+		 *     Search entries.
+		 *
+		 *     @type string   $kind  `tab`, `section`, `option`, `license` or `email`.
+		 *     @type string   $id    Option key for `option` and `license` entries, otherwise ''.
+		 *     @type string   $label Name shown in the results, plain text.
+		 *     @type string   $desc  Description, plain text. May be ''.
+		 *     @type string   $terms More text to match, plain text: checkbox label, choices and the field's `keywords`.
+		 *     @type string[] $path  Titles of the tab, section and form section the entry is in.
+		 *     @type string   $url   URL of the screen that shows the entry.
+		 *     @type string   $cond  Key of the option that shows or hides this one (its `conditional`), otherwise ''.
+		 * }
+		 */
+		public function get_search_index() {
+			$index = array();
+
+			if ( empty( $this->settings_structure ) || ! is_array( $this->settings_structure ) ) {
+				return $index;
+			}
+
+			foreach ( $this->settings_structure as $tab_key => $tab ) {
+				if ( ! is_array( $tab ) || empty( $tab['title'] ) ) {
+					continue;
+				}
+
+				$tab_key   = (string) $tab_key;
+				$tab_title = $this->search_index_text( $tab['title'] );
+				$tab_path  = array( $tab_title );
+				$tab_url   = $this->search_index_url( $tab_key );
+				$kind      = 'licenses' === $tab_key ? 'license' : 'option';
+
+				if ( ! empty( $tab['link'] ) ) {
+					// A tab that leads to another screen, e.g. System info.
+					$index[] = $this->search_index_entry( 'tab', '', $tab_title, array(), esc_url_raw( $tab['link'] ) );
+					continue;
+				}
+
+				$tab_fields = $this->search_index_fields( isset( $tab['fields'] ) ? $tab['fields'] : array(), $kind, $tab_path, $tab_url );
+				if ( empty( $tab_fields ) && empty( $tab['sections'] ) && empty( $tab['form_sections'] ) ) {
+					// The tab isn't in the menu (see generate_tabs_menu()).
+					continue;
+				}
+
+				$index[] = $this->search_index_entry( 'tab', '', $tab_title, array(), $tab_url );
+				$index   = array_merge(
+					$index,
+					$tab_fields,
+					$this->search_index_form_sections( isset( $tab['form_sections'] ) ? $tab['form_sections'] : array(), $tab_path, $tab_url )
+				);
+
+				if ( empty( $tab['sections'] ) || ! is_array( $tab['sections'] ) ) {
+					continue;
+				}
+
+				foreach ( $tab['sections'] as $section_key => $section ) {
+					if ( ! is_array( $section ) ) {
+						continue;
+					}
+
+					$section_title = isset( $section['title'] ) ? $this->search_index_text( $section['title'] ) : '';
+					$section_path  = $this->search_index_path( $tab_path, $section_title );
+					$section_url   = $this->search_index_url( $tab_key, (string) $section_key );
+
+					if ( '' !== $section_title ) {
+						$index[] = $this->search_index_entry(
+							'section',
+							'',
+							$section_title,
+							$tab_path,
+							$section_url,
+							isset( $section['description'] ) ? $section['description'] : ''
+						);
+					}
+
+					$index = array_merge(
+						$index,
+						$this->search_index_fields( isset( $section['fields'] ) ? $section['fields'] : array(), 'option', $section_path, $section_url ),
+						$this->search_index_form_sections( isset( $section['form_sections'] ) ? $section['form_sections'] : array(), $section_path, $section_url )
+					);
+				}
+			}
+
+			$emails_path = isset( $this->settings_structure['email']['title'] ) ? array( $this->search_index_text( $this->settings_structure['email']['title'] ) ) : array();
+			foreach ( UM()->config()->email_notifications as $email_key => $email ) {
+				if ( empty( $email['title'] ) ) {
+					continue;
+				}
+
+				$index[] = $this->search_index_entry(
+					'email',
+					'',
+					$email['title'],
+					$emails_path,
+					add_query_arg(
+						array(
+							'page'  => 'um_options',
+							'tab'   => 'email',
+							'email' => $email_key,
+						),
+						admin_url( 'admin.php' )
+					),
+					isset( $email['description'] ) ? $email['description'] : ''
+				);
+			}
+
+			/**
+			 * Filters the list that the search box on the Settings screen looks through.
+			 *
+			 * @since 2.15.1
+			 * @hook um_settings_search_index
+			 *
+			 * @param {array[]} $index Search entries, see `UM()->admin_settings()->get_search_index()`.
+			 *
+			 * @return {array[]} Search entries.
+			 *
+			 * @example <caption>Find the "Use Gravatar" option by searching "avatar". A field in the settings structure can also get a `keywords` key instead.</caption>
+			 * function my_settings_search_index( $index ) {
+			 *     foreach ( $index as $i => $entry ) {
+			 *         if ( 'use_gravatars' === $entry['id'] ) {
+			 *             $index[ $i ]['terms'] .= ' avatar';
+			 *         }
+			 *     }
+			 *     return $index;
+			 * }
+			 * add_filter( 'um_settings_search_index', 'my_settings_search_index' );
+			 */
+			return apply_filters( 'um_settings_search_index', $index );
+		}
+
+		/**
+		 * Search entries for the form sections of a tab or section, and for their fields.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param array    $form_sections Form sections, keyed by slug.
+		 * @param string[] $path          Titles of the tab and section they are in.
+		 * @param string   $url           URL of the screen that shows them.
+		 *
+		 * @return array[]
+		 */
+		private function search_index_form_sections( $form_sections, $path, $url ) {
+			$entries = array();
+
+			if ( empty( $form_sections ) || ! is_array( $form_sections ) ) {
+				return $entries;
+			}
+
+			foreach ( $form_sections as $form_section ) {
+				if ( ! is_array( $form_section ) ) {
+					continue;
+				}
+
+				$fields = $this->search_index_fields(
+					isset( $form_section['fields'] ) ? $form_section['fields'] : array(),
+					'option',
+					$this->search_index_path( $path, isset( $form_section['title'] ) ? $this->search_index_text( $form_section['title'] ) : '' ),
+					$url
+				);
+
+				// A form section without fields isn't shown (see render_settings_section()).
+				if ( empty( $fields ) ) {
+					continue;
+				}
+
+				$title = isset( $form_section['title'] ) ? $this->search_index_text( $form_section['title'] ) : '';
+				// Skip the title when it repeats the section's, e.g. General > Users > Users.
+				if ( '' !== $title && end( $path ) !== $title ) {
+					$entries[] = $this->search_index_entry(
+						'section',
+						'',
+						$title,
+						$path,
+						$url,
+						isset( $form_section['description'] ) ? $form_section['description'] : ''
+					);
+				}
+
+				$entries = array_merge( $entries, $fields );
+			}
+
+			return $entries;
+		}
+
+		/**
+		 * Search entries for a list of settings fields.
+		 *
+		 * Hidden fields, fields that aren't options (`is_option` false) and fields without a name are skipped.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param array    $fields List of field arrays.
+		 * @param string   $kind   `option` or `license`.
+		 * @param string[] $path   Titles of the tab, section and form section they are in.
+		 * @param string   $url    URL of the screen that shows them.
+		 *
+		 * @return array[]
+		 */
+		private function search_index_fields( $fields, $kind, $path, $url ) {
+			$entries = array();
+
+			if ( empty( $fields ) || ! is_array( $fields ) ) {
+				return $entries;
+			}
+
+			foreach ( $fields as $field ) {
+				if ( ! is_array( $field ) || empty( $field['id'] ) ) {
+					continue;
+				}
+				if ( isset( $field['type'] ) && 'hidden' === $field['type'] ) {
+					continue;
+				}
+				if ( isset( $field['is_option'] ) && false === $field['is_option'] ) {
+					continue;
+				}
+
+				$label          = isset( $field['label'] ) ? $this->search_index_text( $field['label'] ) : '';
+				$checkbox_label = isset( $field['checkbox_label'] ) ? $this->search_index_text( $field['checkbox_label'] ) : '';
+				if ( '' === $label ) {
+					$label          = $checkbox_label;
+					$checkbox_label = '';
+				}
+				if ( '' === $label ) {
+					continue;
+				}
+
+				$terms = array( $checkbox_label );
+				// Choices: only short lists, long ones are data (pages, users...) rather than wording of the setting.
+				if ( ! empty( $field['options'] ) && is_array( $field['options'] ) && count( $field['options'] ) <= 50 ) {
+					foreach ( $field['options'] as $choice ) {
+						if ( is_string( $choice ) ) {
+							$terms[] = $this->search_index_text( $choice );
+						}
+					}
+				}
+				if ( ! empty( $field['keywords'] ) ) {
+					$terms[] = $this->search_index_text( implode( ' ', (array) $field['keywords'] ) );
+				}
+
+				$cond = '';
+				// Only a single option key: `a|b` and `a||b` conditions depend on several options.
+				if ( isset( $field['conditional'][0] ) && is_string( $field['conditional'][0] ) && false === strpos( $field['conditional'][0], '|' ) ) {
+					$cond = $field['conditional'][0];
+				}
+
+				$entry          = $this->search_index_entry( $kind, (string) $field['id'], $label, $path, $url, isset( $field['description'] ) ? $field['description'] : '' );
+				$entry['terms'] = implode( ' ', array_filter( $terms ) );
+				$entry['cond']  = $cond;
+
+				$entries[] = $entry;
+			}
+
+			return $entries;
+		}
+
+		/**
+		 * One search entry.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param string   $kind  Entry kind, see get_search_index().
+		 * @param string   $id    Option key or ''.
+		 * @param string   $label Name, may contain HTML.
+		 * @param string[] $path  Titles of the tab, section and form section the entry is in.
+		 * @param string   $url   URL of the screen that shows the entry.
+		 * @param string   $desc  Description, may contain HTML.
+		 *
+		 * @return array
+		 */
+		private function search_index_entry( $kind, $id, $label, $path, $url, $desc = '' ) {
+			return array(
+				'kind'  => $kind,
+				'id'    => $id,
+				'label' => $this->search_index_text( $label ),
+				'desc'  => $this->search_index_text( $desc ),
+				'terms' => '',
+				'path'  => array_values( $path ),
+				'url'   => $url,
+				'cond'  => '',
+			);
+		}
+
+		/**
+		 * Add a title to a search path unless it's empty or repeats the last title.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param string[] $path  Titles.
+		 * @param string   $title Title to add.
+		 *
+		 * @return string[]
+		 */
+		private function search_index_path( $path, $title ) {
+			if ( '' !== $title && end( $path ) !== $title ) {
+				$path[] = $title;
+			}
+			return $path;
+		}
+
+		/**
+		 * URL of a settings screen, built the same way as the tabs and sections menus.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param string $tab_key     Tab slug, '' for General.
+		 * @param string $section_key Section slug, '' for the tab's first section.
+		 *
+		 * @return string
+		 */
+		private function search_index_url( $tab_key, $section_key = '' ) {
+			$args = array( 'page' => 'um_options' );
+			if ( '' !== $tab_key ) {
+				$args['tab'] = $tab_key;
+			}
+			if ( '' !== $section_key ) {
+				$args['section'] = $section_key;
+			}
+			return add_query_arg( $args, admin_url( 'admin.php' ) );
+		}
+
+		/**
+		 * Plain text for the search: no HTML tags or entities, whitespace collapsed.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param mixed $text Text, may contain HTML.
+		 *
+		 * @return string
+		 */
+		private function search_index_text( $text ) {
+			if ( ! is_string( $text ) && ! is_numeric( $text ) ) {
+				return '';
+			}
+
+			$text  = html_entity_decode( wp_strip_all_tags( (string) $text ), ENT_QUOTES, 'UTF-8' );
+			$clean = preg_replace( '/\s+/u', ' ', $text );
+
+			return trim( null === $clean ? $text : $clean );
 		}
 
 		/**

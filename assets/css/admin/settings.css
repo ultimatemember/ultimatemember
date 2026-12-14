@@ -267,3 +267,201 @@ p.description.um-api-key-config-warning {
   font-size: 18px;
   line-height: 1;
 }
+
+.um-settings-search {
+  position: relative;
+  width: 560px;
+  max-width: 100%;
+  margin: 8px 0 4px;
+}
+.um-settings-search[hidden],
+.um-settings-search [hidden] {
+  display: none !important;
+}
+.um-settings-search .dashicons-search {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  color: #646970;
+  pointer-events: none;
+}
+.um-settings-search input.um-settings-search-input {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 34px;
+  font-size: 14px;
+  border-radius: 4px;
+}
+.um-settings-search input.um-settings-search-input:focus ~ .um-settings-search-shortcut, .um-settings-search input.um-settings-search-input:not(:placeholder-shown) ~ .um-settings-search-shortcut {
+  display: none;
+}
+
+.um-settings-search-shortcut {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 0 6px;
+  font-size: 11px;
+  line-height: 18px;
+  color: #646970;
+  background: #f6f7f7;
+  border: 1px solid #c3c4c7;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.um-settings-search-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.um-settings-search-results {
+  max-height: 60vh;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.um-settings-search-results mark {
+  padding: 0;
+  color: inherit;
+  background: #fcf0c3;
+  border-radius: 2px;
+}
+
+.um-settings-search-result {
+  margin: 0;
+  padding: 8px 12px 8px 9px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+}
+.um-settings-search-result.is-active {
+  background: #f0f6fc;
+  border-left-color: var(--wp-admin-theme-color, #2271b1);
+}
+
+.um-settings-search-result-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #1d2327;
+}
+
+.um-settings-search-result-kind {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 18px;
+  color: #50575e;
+  vertical-align: 1px;
+  background: #f0f0f1;
+  border-radius: 9px;
+}
+
+.um-settings-search-result-path {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #646970;
+}
+
+.um-settings-search-result-desc {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #50575e;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.um-settings-search-empty {
+  margin: 0;
+  padding: 14px 12px;
+  color: #50575e;
+}
+
+.um-settings-search-footer {
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 11px;
+  color: #646970;
+  background: #f6f7f7;
+  border-top: 1px solid #dcdcde;
+}
+
+@keyframes um-settings-search-flash {
+  0%, 40% {
+    background-color: #fcf0c3;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+tr.um-settings-search-target > th,
+tr.um-settings-search-target > td,
+div.um-settings-search-target,
+h2.um-settings-search-target {
+  animation: um-settings-search-flash 3s ease-out;
+}
+
+p.um-settings-search-hint {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  font-style: normal;
+  background: #fcf9e8;
+  border-left: 4px solid #dba617;
+}
+
+.rtl .um-settings-search .dashicons-search {
+  right: 10px;
+  left: auto;
+}
+.rtl .um-settings-search-shortcut {
+  right: auto;
+  left: 10px;
+}
+.rtl .um-settings-search-result {
+  padding: 8px 9px 8px 12px;
+  border-right: 3px solid transparent;
+  border-left: 0;
+}
+.rtl .um-settings-search-result.is-active {
+  border-right-color: var(--wp-admin-theme-color, #2271b1);
+}
+.rtl .um-settings-search-result-kind {
+  margin-right: 6px;
+  margin-left: 0;
+}
+.rtl p.um-settings-search-hint {
+  border-right: 4px solid #dba617;
+  border-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tr.um-settings-search-target > th,
+  tr.um-settings-search-target > td,
+  div.um-settings-search-target,
+  h2.um-settings-search-target {
+    animation: none;
+    background-color: #fcf0c3;
+  }
+}
+@media screen and (max-width: 782px) {
+  .um-settings-search {
+    width: 100%;
+  }
+}
