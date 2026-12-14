@@ -14,7 +14,7 @@ if ( ! class_exists( 'UM' ) ) {
 	 *
 	 * @method UM_bbPress_API bbPress_API()
 	 * @method UM_Followers Followers()
-	 * @method UM_Friends_API Friends_API()
+	 * @method UM_Friends Friends()
 	 * @method UM_Mailchimp Mailchimp()
 	 * @method UM_Messaging Messaging()
 	 * @method UM_myCRED myCRED()
