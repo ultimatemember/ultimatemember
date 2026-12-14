@@ -1115,8 +1115,8 @@ function um_profile_header_cover_area( $args ) {
 
 			} elseif ( UM()->common()->users()->can_current_user_edit_user( um_profile_id() ) ) {
 				?>
-				<a href="javascript:void(0);" class="um-cover-add"><span class="um-cover-add-i"><i
-					class="um-icon-plus um-tip-n"
+				<a href="javascript:void(0);" class="um-cover-add" aria-label="<?php esc_attr_e( 'Upload a cover photo', 'ultimate-member' ); ?>"><span class="um-cover-add-i"><i
+					class="um-icon-plus um-tip-n" aria-hidden="true"
 					title="<?php esc_attr_e( 'Upload a cover photo', 'ultimate-member' ); ?>"></i></span></a>
 				<?php
 			}
@@ -1126,7 +1126,7 @@ function um_profile_header_cover_area( $args ) {
 			<span class="um-cover-overlay">
 				<span class="um-cover-overlay-s">
 					<ins>
-						<i class="um-faicon-picture-o"></i>
+						<i class="um-faicon-picture-o" aria-hidden="true"></i>
 						<span class="um-cover-overlay-t"><?php esc_html_e( 'Change your cover photo', 'ultimate-member' ); ?></span>
 					</ins>
 				</span>
@@ -1179,7 +1179,7 @@ function um_profile_header( $args ) {
 		$overlay = '<span class="um-profile-photo-overlay">
 			<span class="um-profile-photo-overlay-s">
 				<ins>
-					<i class="um-faicon-camera"></i>
+					<i class="um-faicon-camera" aria-hidden="true"></i>
 				</ins>
 			</span>
 		</span>';
@@ -1634,7 +1634,7 @@ function um_add_edit_icon( $args ) {
 	if ( true === UM()->fields()->editing ) {
 		?>
 		<div class="um-profile-edit um-profile-headericon">
-			<a href="javascript:void(0);" class="um-profile-edit-a um-profile-save"><i class="um-faicon-check"></i></a>
+			<a href="javascript:void(0);" class="um-profile-edit-a um-profile-save" aria-label="<?php esc_attr_e( 'Update Profile', 'ultimate-member' ); ?>"><i class="um-faicon-check" aria-hidden="true"></i></a>
 		</div>
 		<?php
 		return;
@@ -1718,7 +1718,7 @@ function um_add_edit_icon( $args ) {
 
 	<div class="um-profile-edit um-profile-headericon">
 
-		<a href="javascript:void(0);" class="um-profile-edit-a"><i class="um-faicon-cog"></i></a>
+		<a href="javascript:void(0);" class="um-profile-edit-a" aria-label="<?php esc_attr_e( 'Profile menu', 'ultimate-member' ); ?>" aria-haspopup="true"><i class="um-faicon-cog" aria-hidden="true"></i></a>
 
 		<?php UM()->profile()->new_ui( $args['header_menu'], 'div.um-profile-edit', 'click', $items ); ?>
 
@@ -1965,9 +1965,9 @@ function um_profile_menu( $args ) {
 					<div class="um-profile-nav-item um-profile-nav-<?php echo esc_attr( $id . ' ' . $profile_nav_class ); ?>">
 						<?php if ( UM()->options()->get( 'profile_menu_icons' ) ) { ?>
 							<a href="<?php echo esc_url( $nav_link ); ?>" class="uimob800-show uimob500-show uimob340-show um-tip-n"
-							   title="<?php echo esc_attr( $tab['name'] ); ?>" original-title="<?php echo esc_attr( $tab['name'] ); ?>" <?php echo esc_attr( $profile_nav_attrs ); ?>>
+							   title="<?php echo esc_attr( $tab['name'] ); ?>" original-title="<?php echo esc_attr( $tab['name'] ); ?>" aria-label="<?php echo esc_attr( $tab['name'] ); ?>" <?php echo esc_attr( $profile_nav_attrs ); ?>>
 
-								<i class="<?php echo esc_attr( $tab['icon'] ); ?>"></i>
+								<i class="<?php echo esc_attr( $tab['icon'] ); ?>" aria-hidden="true"></i>
 
 								<?php if ( isset( $tab['notifier'] ) && $tab['notifier'] > 0 ) { ?>
 									<span class="um-tab-notifier uimob800-show uimob500-show uimob340-show"><?php echo $tab['notifier']; ?></span>
@@ -1978,7 +1978,7 @@ function um_profile_menu( $args ) {
 							<a href="<?php echo esc_url( $nav_link ); ?>" class="uimob800-hide uimob500-hide uimob340-hide"
 							   title="<?php echo esc_attr( $tab['name'] ); ?>" <?php echo esc_attr( $profile_nav_attrs ); ?>>
 
-								<i class="<?php echo esc_attr( $tab['icon'] ); ?>"></i>
+								<i class="<?php echo esc_attr( $tab['icon'] ); ?>" aria-hidden="true"></i>
 
 								<?php if ( isset( $tab['notifier'] ) && $tab['notifier'] > 0 ) { ?>
 									<span class="um-tab-notifier"><?php echo $tab['notifier']; ?></span>
@@ -1988,9 +1988,9 @@ function um_profile_menu( $args ) {
 							</a>
 						<?php } else { ?>
 							<a href="<?php echo esc_url( $nav_link ); ?>" class="uimob800-show uimob500-show uimob340-show um-tip-n"
-							   title="<?php echo esc_attr( $tab['name'] ); ?>" original-title="<?php echo esc_attr( $tab['name'] ); ?>" <?php echo esc_attr( $profile_nav_attrs ); ?>>
+							   title="<?php echo esc_attr( $tab['name'] ); ?>" original-title="<?php echo esc_attr( $tab['name'] ); ?>" aria-label="<?php echo esc_attr( $tab['name'] ); ?>" <?php echo esc_attr( $profile_nav_attrs ); ?>>
 
-								<i class="<?php echo esc_attr( $tab['icon'] ); ?>"></i>
+								<i class="<?php echo esc_attr( $tab['icon'] ); ?>" aria-hidden="true"></i>
 
 								<?php if ( isset( $tab['notifier'] ) && $tab['notifier'] > 0 ) { ?>
 									<span class="um-tab-notifier uimob800-show uimob500-show uimob340-show"><?php echo $tab['notifier']; ?></span>
