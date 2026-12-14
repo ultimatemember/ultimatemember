@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+	"All extensions" suite: UM core with every UM extension and 3rd-party plugin from the plugins folder
+	active at once. Local only (premium extensions are not available in CI): npm run test:php:extensions
+-->
+<phpunit
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+	bootstrap="tests/phpunit/extensions/bootstrap.php"
+	backupGlobals="false"
+	colors="true"
+	beStrictAboutTestsThatDoNotTestAnything="true"
+	beStrictAboutOutputDuringTests="true"
+>
+	<testsuites>
+		<testsuite name="ultimate-member-extensions">
+			<directory suffix="Test.php">tests/phpunit/extensions/tests</directory>
+		</testsuite>
+	</testsuites>
+	<groups>
+		<exclude>
+			<group>known-bug</group>
+		</exclude>
+	</groups>
+</phpunit>

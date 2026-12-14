@@ -31,7 +31,13 @@
     "test:env:destroy": "wp-env destroy --config=.wp-env.tests.json",
     "test:php:install": "wp-env run cli --config=.wp-env.tests.json --env-cwd=wp-content/plugins/ultimate-member/tests/phpunit composer install --no-interaction --no-progress",
     "test:php:setup": "npm run test:env:start && npm run test:php:install",
-    "test:php": "wp-env run cli --config=.wp-env.tests.json --env-cwd=wp-content/plugins/ultimate-member tests/phpunit/vendor/bin/phpunit"
+    "test:php": "wp-env run cli --config=.wp-env.tests.json --env-cwd=wp-content/plugins/ultimate-member tests/phpunit/vendor/bin/phpunit",
+    "test:env:extensions:start": "wp-env start --config=.wp-env.tests.extensions.json",
+    "test:env:extensions:stop": "wp-env stop --config=.wp-env.tests.extensions.json",
+    "test:env:extensions:destroy": "wp-env destroy --config=.wp-env.tests.extensions.json",
+    "test:php:extensions:install": "wp-env run cli --config=.wp-env.tests.extensions.json --env-cwd=wp-content/plugins/ultimate-member/tests/phpunit composer install --no-interaction --no-progress",
+    "test:php:extensions:setup": "npm run test:env:extensions:start && npm run test:php:extensions:install",
+    "test:php:extensions": "wp-env run cli --config=.wp-env.tests.extensions.json --env-cwd=wp-content/plugins/ultimate-member tests/phpunit/vendor/bin/phpunit -c phpunit-extensions.xml.dist"
   },
   "engines": {
     "node": ">= 0.10.0"

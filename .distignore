@@ -19,6 +19,8 @@
 /scripts
 /.wp-env.tests.json
 /phpunit.xml.dist
+/phpunit-extensions.xml.dist
+/.wp-env.tests.extensions.json
 /CLAUDE.md
 /bower.json
 /composer.json

@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"core": null,
+	"phpVersion": "8.3",
+	"port": 8893,
+	"testsPort": 8894,
+	"plugins": [],
+	"mappings": {
+		"wp-content/plugins": ".."
+	},
+	"config": {
+		"WP_DEBUG": true,
+		"SCRIPT_DEBUG": false
+	}
+}

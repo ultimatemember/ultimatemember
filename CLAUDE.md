@@ -63,6 +63,37 @@ npm run test:env:stop                       # stop containers (test:env:destroy 
 - Keep the suite fast (well under 2 minutes): no external HTTP, no `sleep()`.
 - Code must stay PHP 7.2 compatible (`phpcs.xml` has PHPCompatibilityWP); tests need PHP ≥ 7.4.
 
+### Extensions
+
+UM extensions reuse this toolchain. `tests/phpunit/includes/extension-bootstrap.php` provides
+`um_tests_bootstrap_extension()`, called from an extension's `tests/phpunit/bootstrap.php` with the extension
+(`plugin`), the plugins it can't work without (`requires`, e.g. `forumwp/forumwp.php`) and the plugins it
+integrates with (`optional`). The loaded plugins are listed in the `active_plugins` option (so the
+`UM()->dependencies()` checks, incl. the `um-{key}` folder name, see the real state), loaded on
+`muplugins_loaded` and activated once per run (UM setup, then each plugin's `activate_{plugin}` action).
+
+- Scenarios: `UM_TESTS_WITH=um-notifications` (or `all`) loads optional plugins, `UM_TESTS_WITHOUT=forumwp`
+  leaves out a required one. Extensions expose them as npm scripts (`test:php`, `test:php:with-deps`, ...).
+- `tests/phpunit/includes/class-um-extension-unittestcase.php` – `UM_Extension_UnitTestCase` (extends
+  `UM_UnitTestCase`): `require_plugins()` / `require_plugins_inactive()` skip a test that doesn't match the
+  scenario, `is_plugin_loaded()`, `get_extension_header()`.
+- The extension's `.wp-env.tests.json` maps itself, `../ultimate-member` and the dependencies, the same
+  layout as `wp-content/plugins` locally and in CI. Changing the shared bootstrap or `UM_UnitTestCase` affects
+  the extensions' suites: keep them backward compatible.
+- "All extensions" suite (local only, premium extensions are not in CI): UM core with every `um-*` extension
+  and the 3rd-party plugins from your plugins folder active at once (`.wp-env.tests.extensions.json` maps the
+  whole `wp-content/plugins`). Checks that each extension is known to core and its version is allowed by
+  `ext_required_version`, the "UM version" header equals the `UM_*_REQUIRES` constant, the extension passes its
+  dependency check and boots, and "UM Cross Extensions" lists existing extensions only.
+
+```sh
+npm run test:php:extensions:setup                       # once
+npm run test:php:extensions                             # every extension found next to the core
+# a subset (UM_TESTS_ONLY) or all but some (UM_TESTS_WITHOUT=um-woocommerce):
+npx wp-env run cli --config=.wp-env.tests.extensions.json --env-cwd=wp-content/plugins/ultimate-member \
+  env UM_TESTS_ONLY=um-reviews,um-notifications tests/phpunit/vendor/bin/phpunit -c phpunit-extensions.xml.dist
+```
+
 ## Coding standards
 
 `vendor/bin/phpcs --standard=phpcs.xml <files>` (WordPress Coding Standards).
