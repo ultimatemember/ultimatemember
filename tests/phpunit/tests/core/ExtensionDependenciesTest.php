@@ -101,6 +101,7 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$tags          = 'Ultimate Member - User Tags';
 		$notices       = 'Ultimate Member - Notices';
 		$locations     = 'Ultimate Member - User Locations';
+		$tabs          = 'Ultimate Member - Profile Tabs';
 
 		return array(
 			'forumwp 2.1.9 is outdated'         => array( 'forumwp', $forumwp, '2.1.9', true ),
@@ -159,6 +160,9 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'locations 1.2.0 is outdated'       => array( 'user-locations', $locations, '1.2.0', true ),
 			'locations 1.3.0 is compatible'     => array( 'user-locations', $locations, '1.3.0', false ),
 			'locations 1.3.1 is compatible'     => array( 'user-locations', $locations, '1.3.1', false ),
+			'tabs 1.1.3 is outdated'            => array( 'profile-tabs', $tabs, '1.1.3', true ),
+			'tabs 1.2.0 is compatible'          => array( 'profile-tabs', $tabs, '1.2.0', false ),
+			'tabs 1.2.1 is compatible'          => array( 'profile-tabs', $tabs, '1.2.1', false ),
 		);
 	}
 }
