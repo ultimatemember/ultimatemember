@@ -44,7 +44,7 @@ if ( ! class_exists( 'um\Dependencies' ) ) {
 			'online'               => '2.3.0',
 			'private-content'      => '2.2.0',
 			'profile-completeness' => '2.4.0',
-			'profile-tabs'         => '1.0.0',
+			'profile-tabs'         => '1.2.0',
 			'recaptcha'            => '2.4.0',
 			'reviews'              => '2.3.0',
 			'social-activity'      => '2.5.0',
