@@ -158,6 +158,8 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 			$prefix_attr = ! empty( $this->form_data['prefix_id'] ) ? ' data-prefix="' . esc_attr( $this->form_data['prefix_id'] ) . '" ' : '';
 
 			$type_attr = ' data-field_type="' . esc_attr( $data['type'] ) . '" ';
+			// The row's field key, e.g. for the Settings search. Not `data-field_id`: scripts look up the inputs by it.
+			$type_attr .= ! empty( $data['id'] ) ? ' data-line_id="' . esc_attr( $data['id'] ) . '" ' : '';
 
 			$html = '';
 			if ( $data['type'] != 'hidden' ) {

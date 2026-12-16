@@ -649,6 +649,8 @@ final class Enqueue extends \um\common\Enqueue {
 
 			wp_register_script( 'um_admin_settings', $js_url . 'admin/settings' . $suffix . '.js', array( 'jquery', 'wp-i18n' ), UM_VERSION, true );
 			wp_set_script_translations( 'um_admin_settings', 'ultimate-member' );
+			// The settings search looks through all tabs, but the screen only renders the current section.
+			wp_localize_script( 'um_admin_settings', 'um_settings_search', array( 'index' => UM()->admin_settings()->get_search_index() ) );
 			wp_enqueue_script( 'um_admin_settings' );
 		} elseif ( 'ultimate-member_page_ultimatemember-extensions' === $hook ) {
 			wp_register_style( 'um_admin_extensions', $css_url . 'admin/extensions' . $suffix . '.css', array(), UM_VERSION );
