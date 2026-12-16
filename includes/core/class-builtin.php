@@ -901,7 +901,6 @@ if ( ! class_exists( 'um\core\Builtin' ) ) {
 					'required'     => 0,
 					'public'       => 1,
 					'validate'     => 'unique_email',
-					'autocomplete' => 'off',
 				),
 
 				'secondary_user_email' => array(
