@@ -50,9 +50,9 @@
     "@wordpress/block-editor": "^14.5.0",
     "@wordpress/blocks": "^13.10.0",
     "@wordpress/components": "^28.10.0",
-    "@wordpress/env": "^12.2.0",
+    "@wordpress/env": "^12.3.0",
     "@wordpress/i18n": "^5.10.0",
-    "@wordpress/scripts": "^30.3.0",
+    "@wordpress/scripts": "^31.7.0",
     "@wordpress/server-side-render": "^5.10.0"
   },
   "dependencies": {
