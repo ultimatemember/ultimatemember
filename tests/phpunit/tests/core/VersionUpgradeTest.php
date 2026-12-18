@@ -142,6 +142,20 @@ class UM_Core_VersionUpgradeTest extends UM_UnitTestCase {
 		$rules = implode( "\n", array_keys( (array) get_option( 'rewrite_rules' ) ) );
 		$this->assertStringContainsString( 'um-download/', $rules );
 		$this->assertStringContainsString( 'um-temp/', $rules );
-		$this->assertFalse( get_option( 'um_flush_rewrite_rules' ), 'Flushed once.' );
+		$this->assertEmpty( get_option( 'um_flush_rewrite_rules' ), 'Flushed once.' );
+	}
+
+	/**
+	 * Options read on every request are stored after an update, so they are autoloaded instead of queried.
+	 */
+	public function test_update_stores_the_options_read_on_every_request() {
+		delete_option( 'um_roles' );
+		delete_option( 'um_api_key_option_ids' );
+		update_option( 'um_version', '2.14.3' );
+
+		UM()->maybe_version_upgrade();
+
+		$this->assertSame( array(), get_option( 'um_roles', false ) );
+		$this->assertSame( array(), get_option( 'um_api_key_option_ids', false ) );
 	}
 }

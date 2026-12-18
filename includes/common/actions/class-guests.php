@@ -34,6 +34,10 @@ if ( ! class_exists( 'um\common\actions\Guests' ) ) {
 		 * @return void
 		 */
 		public function maybe_add_scheduled_action() {
+			if ( ! UM()->maybe_action_scheduler()->should_check_scheduled_actions() ) {
+				return;
+			}
+
 			if ( UM()->maybe_action_scheduler()->next_scheduled_action( self::FLUSH_ACTION ) ) {
 				return;
 			}

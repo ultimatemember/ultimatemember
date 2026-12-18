@@ -148,6 +148,37 @@ if ( ! class_exists( 'um\action_scheduler\Init' ) ) {
 		}
 
 		/**
+		 * Whether to check on this request that the recurring scheduled actions exist, and add the missing ones.
+		 *
+		 * Scheduled actions only run on WP-Cron, WP-CLI and admin requests (Action Scheduler starts its async queue
+		 * runner from the admin), so checking there keeps them scheduled. Checking on front-end requests only added
+		 * a few queries to every page view. AJAX requests are skipped too: the Heartbeat API alone sends one every
+		 * 15 to 60 seconds on admin pages, and a missing action is added on the next WP-Cron or admin page request.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @return bool
+		 */
+		public function should_check_scheduled_actions() {
+			$check = wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || ( is_admin() && ! wp_doing_ajax() );
+
+			/**
+			 * Filters whether the recurring scheduled actions are checked on this request.
+			 *
+			 * @param {bool} $check Whether to check. Default `true` on WP-Cron, WP-CLI and admin page requests.
+			 *
+			 * @return {bool} Whether to check.
+			 *
+			 * @since 2.15.1
+			 * @hook um_check_scheduled_actions
+			 *
+			 * @example <caption>Check the scheduled actions on every request, as before 2.15.1.</caption>
+			 * add_filter( 'um_check_scheduled_actions', '__return_true' );
+			 */
+			return (bool) apply_filters( 'um_check_scheduled_actions', $check );
+		}
+
+		/**
 		 * Enqueue an action to run one time, as soon as possible.
 		 * If Action Scheduler is disabled then do_action_ref_array is called to run action right away.
 		 *

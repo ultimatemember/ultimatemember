@@ -137,11 +137,15 @@ class Upload_Security {
 	 * @since 2.15.0
 	 */
 	public function maybe_schedule() {
+		$scheduler = UM()->maybe_action_scheduler();
+		if ( ! $scheduler->should_check_scheduled_actions() ) {
+			return;
+		}
+
 		// Remove the one-off WP-Cron event created by the initial implementation.
 		if ( wp_next_scheduled( self::EVENT ) ) {
 			wp_clear_scheduled_hook( self::EVENT );
 		}
-		$scheduler = UM()->maybe_action_scheduler();
 		if ( ! $scheduler->is_enabled() || ! $scheduler->is_hook_enabled( self::EVENT ) || ! did_action( 'action_scheduler_init' ) ) {
 			return;
 		}

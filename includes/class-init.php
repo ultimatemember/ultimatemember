@@ -380,6 +380,7 @@ if ( ! class_exists( 'UM' ) ) {
 		 * so DB tables added to `Setup::create_db()` and new rewrite rules would never be applied on existing sites.
 		 * The check compares the stored `um_version` option with the current UM_VERSION and, on mismatch:
 		 * - runs `Setup::create_db()` (dbDelta is idempotent: creates missing tables, updates changed ones);
+		 * - stores the options read on every request via `Setup::set_default_options()`, so they are autoloaded;
 		 * - schedules the rewrite rules flush via `Rewrite::reset_rules()`, which is applied on the next
 		 *   non-AJAX `wp_loaded` when all post types and rules are registered.
 		 *
@@ -400,6 +401,7 @@ if ( ! class_exists( 'UM' ) ) {
 			set_transient( 'um_version_upgrade_lock', 1, MINUTE_IN_SECONDS );
 
 			$this->setup()->create_db();
+			$this->setup()->set_default_options();
 			$this->rewrite()->reset_rules();
 
 			update_option( 'um_version', UM_VERSION );
