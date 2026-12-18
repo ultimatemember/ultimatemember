@@ -282,31 +282,77 @@ function um_responsive(){
 }
 
 
+/**
+ * Escapes a value for the HTML strings of the upload library (jquery.uploadfile.js inserts its texts as HTML).
+ *
+ * The texts come from the uploader's data attributes, which can be added to the post content by anyone
+ * who can write posts, so they are always treated as plain text.
+ *
+ * @since 2.15.0
+ *
+ * @param {*} value Value.
+ * @return {string} Escaped value.
+ */
+function um_upload_escape_html( value ) {
+	if ( 'undefined' === typeof value || null === value ) {
+		return '';
+	}
+	return String( value )
+		.replace( /&/g, '&amp;' )
+		.replace( /</g, '&lt;' )
+		.replace( />/g, '&gt;' )
+		.replace( /"/g, '&quot;' )
+		.replace( /'/g, '&#039;' );
+}
+
+/**
+ * The maximum file size for the upload library: a number of bytes, or no limit.
+ *
+ * @since 2.15.0
+ *
+ * @param {*} value Value of the `data-max_size` attribute.
+ * @return {number} Bytes, -1 for no limit.
+ */
+function um_upload_max_size( value ) {
+	var size = parseInt( value, 10 );
+	return isNaN( size ) || size <= 0 ? -1 : size;
+}
+
+/**
+ * The drag and drop area of the uploader: icon, upload text and help text.
+ *
+ * @since 2.15.0
+ *
+ * @param {jQuery} trigger Uploader element.
+ * @return {string} HTML.
+ */
+function um_upload_drag_drop_html( trigger ) {
+	var wrapper = jQuery( '<div></div>' );
+
+	if ( trigger.data( 'icon' ) ) {
+		var icon = jQuery( '<span class="icon"></span>' );
+		jQuery( '<i></i>' ).attr( 'class', String( trigger.data( 'icon' ) ) ).appendTo( icon );
+		wrapper.append( icon );
+	}
+
+	if ( trigger.data( 'upload_text' ) ) {
+		wrapper.append( jQuery( '<span class="str"></span>' ).text( String( trigger.data( 'upload_text' ) ) ) );
+	}
+
+	if ( trigger.data( 'upload_help_text' ) ) {
+		wrapper.append( jQuery( '<span class="help"></span>' ).text( String( trigger.data( 'upload_help_text' ) ) ) );
+	}
+
+	return wrapper.html();
+}
+
 function initImageUpload_UM( trigger ) {
 	if ( ! trigger.length ) {
 		return;
 	}
 
-	if (trigger.data('upload_help_text')){
-		upload_help_text = '<span class="help">' + trigger.data('upload_help_text') + '</span>';
-	} else {
-		upload_help_text = '';
-	}
-
-	if ( trigger.data('icon') ) {
-		icon = '<span class="icon"><i class="'+ trigger.data('icon') + '"></i></span>';
-	} else {
-		icon = '';
-	}
-
-	if ( trigger.data('upload_text') ) {
-		upload_text = '<span class="str">' + trigger.data('upload_text') + '</span>';
-	} else {
-		upload_text = '';
-	}
 
 	var user_id = 0;
-
 	if( jQuery('#um_upload_single:visible').data('user_id') ){
         user_id = jQuery('#um_upload_single:visible').data('user_id');
     }
@@ -326,13 +372,13 @@ function initImageUpload_UM( trigger ) {
 		 },
 		fileName: trigger.data('key'),
 		uploadButtonClass: 'upload',
-		allowedTypes: trigger.data('allowed_types'),
+		allowedTypes: um_upload_escape_html( trigger.data('allowed_types') ),
 		acceptFiles: trigger.data('accept'),
-		maxFileSize: trigger.data('max_size'),
-		dragDropStr: icon + upload_text + upload_help_text,
-		sizeErrorStr: trigger.data('max_size_error'),
-		extErrorStr: trigger.data('extension_error'),
-		maxFileCountErrorStr: trigger.data('max_files_error'),
+		maxFileSize: um_upload_max_size( trigger.data('max_size') ),
+		dragDropStr: um_upload_drag_drop_html( trigger ),
+		sizeErrorStr: um_upload_escape_html( trigger.data('max_size_error') ),
+		extErrorStr: um_upload_escape_html( trigger.data('extension_error') ),
+		maxFileCountErrorStr: um_upload_escape_html( trigger.data('max_files_error') ),
 		maxFileCount: 1,
 		showDelete: false,
 		showAbort: false,
@@ -358,25 +404,23 @@ function initImageUpload_UM( trigger ) {
 			} else {
 
 				jQuery.each( response.data, function( i, d ) {
-
 					var img_id = trigger.parents('.um-modal-body').find('.um-single-image-preview img');
 					var img_id_h = trigger.parents('.um-modal-body').find('.um-single-image-preview');
 
-					var cache_ts = new Date();
-
 					img_id.removeAttr("loading");
-					img_id.attr("src", d.url + "?"+cache_ts.getTime() );
-					img_id.data("file", d.file );
+					img_id.attr("src", d.url );
+					img_id.attr("data-file", d.file ).data("file", d.file );
+					img_id.attr("data-hash", d.hash ).data("hash", d.hash );
+					img_id.attr("data-temp_hash", d.temp_hash ).data("temp_hash", d.temp_hash );
+
+					img_id_h.find('a.cancel').attr('data-nonce', d.delete_nonce ).data('nonce', d.delete_nonce);
 
 					img_id.on( 'load', function() {
-
 						trigger.parents('.um-modal-body').find('.um-modal-btn.um-finish-upload.disabled').removeClass('disabled');
 						trigger.parents('.um-modal-body').find('.ajax-upload-dragdrop,.upload-statusbar').hide(0);
 						img_id_h.show(0);
 						um_modal_responsive();
-
 					});
-
 				});
 
 			}
@@ -394,23 +438,6 @@ function initFileUpload_UM( trigger ) {
 		return;
 	}
 
-	if (trigger.data('upload_help_text')){
-		upload_help_text = '<span class="help">' + trigger.data('upload_help_text') + '</span>';
-	} else {
-		upload_help_text = '';
-	}
-
-	if ( trigger.data('icon') ) {
-		icon = '<span class="icon"><i class="'+ trigger.data('icon') + '"></i></span>';
-	} else {
-		icon = '';
-	}
-
-	if ( trigger.data('upload_text') ) {
-		upload_text = '<span class="str">' + trigger.data('upload_text') + '</span>';
-	} else {
-		upload_text = '';
-	}
 
 	if( jQuery('#um_upload_single:visible').data('user_id') ){
         user_id = jQuery('#um_upload_single:visible').data('user_id');
@@ -431,13 +458,13 @@ function initFileUpload_UM( trigger ) {
 		},
 		fileName: trigger.data('key'),
 		uploadButtonClass: 'upload',
-		allowedTypes: trigger.data('allowed_types'),
+		allowedTypes: um_upload_escape_html( trigger.data('allowed_types') ),
 		acceptFiles: trigger.data('accept'),
-		maxFileSize: trigger.data('max_size'),
-		dragDropStr: icon + upload_text + upload_help_text,
-		sizeErrorStr: trigger.data('max_size_error'),
-		extErrorStr: trigger.data('extension_error'),
-		maxFileCountErrorStr: trigger.data('max_files_error'),
+		maxFileSize: um_upload_max_size( trigger.data('max_size') ),
+		dragDropStr: um_upload_drag_drop_html( trigger ),
+		sizeErrorStr: um_upload_escape_html( trigger.data('max_size_error') ),
+		extErrorStr: um_upload_escape_html( trigger.data('extension_error') ),
+		maxFileCountErrorStr: um_upload_escape_html( trigger.data('max_files_error') ),
 		maxFileCount: 1,
 		showDelete: false,
 		showAbort: false,
@@ -464,7 +491,7 @@ function initFileUpload_UM( trigger ) {
 
 			} else {
 
-				jQuery.each(  response.data , function(key, value) {
+				jQuery.each( response.data , function(key, value) {
 
 					trigger.parents('.um-modal-body').find('.um-modal-btn.um-finish-upload.disabled').removeClass('disabled');
 					trigger.parents('.um-modal-body').find('.ajax-upload-dragdrop,.upload-statusbar').hide(0);
@@ -480,12 +507,24 @@ function initFileUpload_UM( trigger ) {
 
 					} else if ( key == 'filename' ) {
 
-						trigger.parents('.um-modal-body').find('.um-single-fileinfo a').attr('data-file', value );
+						trigger.parents('.um-modal-body').find('.um-single-fileinfo a').data('file', value).attr('data-file', value );
+
+					}else if ( key == 'hash' ) {
+
+						trigger.parents('.um-modal-body').find('.um-single-fileinfo a').data('hash', value).attr('data-hash', value );
+
+					}else if ( key == 'temp_hash' ) {
+
+						trigger.parents('.um-modal-body').find('.um-single-fileinfo a').data('temp_hash', value).attr('data-temp_hash', value );
+
+					}else if ( key == 'delete_nonce' ) {
+
+						trigger.parents('.um-modal-body').find('.um-single-file-preview a.cancel').data('nonce', value).attr('data-nonce', value );
 
 					}else if( key == 'original_name' ){
 
-						trigger.parents('.um-modal-body').find('.um-single-fileinfo a').attr('data-orignal-name', value );
-						trigger.parents('.um-modal-body').find('.um-single-fileinfo span.filename').html( value );
+						trigger.parents('.um-modal-body').find('.um-single-fileinfo a').data('original-name', value).attr('data-original-name', value );
+						trigger.parents('.um-modal-body').find('.um-single-fileinfo span.filename').text( value );
 
 					} else if ( key == 'url' ) {
 
@@ -532,7 +571,9 @@ function um_new_modal( id, size, isPhoto, source ) {
 	jQuery('body').append( $tpl );
 
 	if ( isPhoto ) {
-		var photo_ = jQuery('<img src="' + source + '" />'),
+
+
+		var photo_ = jQuery('<img>').attr('src', source),
 			photo_maxw = jQuery(window).width() - 60,
 			photo_maxh = jQuery(window).height() - jQuery(window).height() * 0.25;
 
@@ -557,6 +598,8 @@ function um_new_modal( id, size, isPhoto, source ) {
 		$modal.addClass('no-photo').show().children().show();
 
 		um_modal_size( size );
+
+		wp.hooks.doAction( 'um_new_modal_before_uploaders_init' );
 
 		initImageUpload_UM( jQuery('.um-modal:visible .um-single-image-upload') );
 		initFileUpload_UM( jQuery('.um-modal:visible .um-single-file-upload') );

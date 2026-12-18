@@ -58,7 +58,7 @@ function um_set_url_from_data( directory, key, value ) {
 			value[ i ] = encodeURIComponent( value[ i ] );
 		});
 		value = value.join( '||' );
-	} else if ( ! jQuery.isNumeric( value ) ) {
+	} else if ( ! ( ( 'number' === typeof value || 'string' === typeof value ) && ! isNaN( value - parseFloat( value ) ) ) ) { // Replacement for `jQuery.isNumeric()` removed in jQuery 4.0.
 		value = value.split( '||' );
 		jQuery.each( value, function( i ) {
 			value[ i ] = encodeURIComponent( value[ i ] );
@@ -110,6 +110,27 @@ function um_set_url_from_data( directory, key, value ) {
 
 function um_members_get_hash( directory ) {
 	return directory.data( 'hash' );
+}
+
+/**
+ * (Re)initialize Select2 on filter dropdowns.
+ *
+ * Destroys Select2 only where it is initialized: Select2 4.0.13 throws on
+ * `select2('destroy')` for a plain select, which used to leave the directory
+ * preloader spinning forever.
+ *
+ * @param {jQuery} select Select element(s).
+ */
+function um_members_reinit_select( select ) {
+	select.each( function() {
+		var obj = jQuery( this );
+		if ( obj.data( 'select2' ) ) {
+			obj.select2( 'destroy' );
+		}
+		obj.select2({
+			dropdownParent: obj.parent()
+		});
+	});
 }
 
 function um_is_directory_busy( directory ) {
@@ -898,10 +919,7 @@ jQuery(document.body).ready( function() {
 			jQuery(this).prop('disabled', true);
 		}
 
-		var obj = jQuery(this);
-		obj.select2('destroy').select2({
-			dropdownParent: obj.parent()
-		});
+		um_members_reinit_select( jQuery(this) );
 	});
 
 	/**
@@ -1257,9 +1275,7 @@ jQuery(document.body).ready( function() {
 		}
 
 		var obj = jQuery(this);
-		obj.select2('destroy').select2({
-			dropdownParent: obj.parent()
-		});
+		um_members_reinit_select( obj );
 		obj.val('').trigger( 'change' );
 
 		um_ajax_get_members( directory );
@@ -1367,7 +1383,7 @@ jQuery(document.body).ready( function() {
 		if ( type === 'text' ) {
 			um_set_url_from_data( directory, 'filter_' + filter_name,'' );
 
-			jQuery( '.um-search-filter input[name="' + filter_name + '"]' ).val('');
+			directory.find( '.um-search-filter input[name="' + filter_name + '"]' ).val('');
 
 		} else if ( type === 'select' ) {
 
@@ -1391,7 +1407,7 @@ jQuery(document.body).ready( function() {
 
 			um_set_url_from_data( directory, 'filter_' + filter_name, current_value );
 
-			var select = jQuery( '.um-search-filter select[name="' + filter_name + '"]' );
+			var select = directory.find( '.um-search-filter select[name="' + filter_name + '"]' );
 			select.find('option[value="' + removeItem + '"]').prop('disabled', false).show();
 
 			//disable options and disable select if all options are disabled
@@ -1399,9 +1415,7 @@ jQuery(document.body).ready( function() {
 				select.prop('disabled', false);
 			}
 
-			select.select2('destroy').select2({
-				dropdownParent: select.parent()
-			});
+			um_members_reinit_select( select );
 
 			if ( directory.find( '.um-search-filter select[data-um-parent="' +  filter_name + '"]' ).length > 0 ) {
 				select.trigger('change');
@@ -1412,27 +1426,27 @@ jQuery(document.body).ready( function() {
 			um_set_url_from_data( directory, 'filter_' + filter_name + '_to', '' );
 
 
-			var $slider = jQuery( '.um-search-filter #' + filter_name + '_min' ).siblings('.um-slider');
+			var $slider = directory.find( '.um-search-filter #' + filter_name + '_min' ).siblings('.um-slider');
 			var options = $slider.slider( 'option' );
 
 			$slider.slider( 'values', [ options.min, options.max ] );
 
-			jQuery( '.um-search-filter #' + filter_name + '_min' ).val('');
-			jQuery( '.um-search-filter #' + filter_name + '_max' ).val('');
+			directory.find( '.um-search-filter #' + filter_name + '_min' ).val('');
+			directory.find( '.um-search-filter #' + filter_name + '_max' ).val('');
 
 			um_set_range_label( $slider );
 		} else if ( type === 'datepicker' ) {
 			um_set_url_from_data( directory, 'filter_' + filter_name + '_from','' );
 			um_set_url_from_data( directory, 'filter_' + filter_name + '_to', '' );
 
-			jQuery( '.um-search-filter #' + filter_name + '_from' ).val('');
-			jQuery( '.um-search-filter #' + filter_name + '_to' ).val('');
+			directory.find( '.um-search-filter #' + filter_name + '_from' ).val('');
+			directory.find( '.um-search-filter #' + filter_name + '_to' ).val('');
 		} else if ( type === 'timepicker' ) {
 			um_set_url_from_data( directory, 'filter_' + filter_name + '_from','' );
 			um_set_url_from_data( directory, 'filter_' + filter_name + '_to', '' );
 
-			jQuery( '.um-search-filter #' + filter_name + '_from' ).val('');
-			jQuery( '.um-search-filter #' + filter_name + '_to' ).val('');
+			directory.find( '.um-search-filter #' + filter_name + '_from' ).val('');
+			directory.find( '.um-search-filter #' + filter_name + '_to' ).val('');
 		} else {
 			wp.hooks.doAction( 'um_member_directory_filter_remove', type, directory, filter_name, removeItem );
 		}
@@ -1495,7 +1509,7 @@ jQuery(document.body).ready( function() {
 			if ( type === 'text' ) {
 				um_set_url_from_data( directory, 'filter_' + filter_name,'' );
 
-				jQuery( '.um-search-filter input[name="' + filter_name + '"]' ).val('');
+				directory.find( '.um-search-filter input[name="' + filter_name + '"]' ).val('');
 
 			} else if ( type === 'select' ) {
 
@@ -1519,16 +1533,14 @@ jQuery(document.body).ready( function() {
 
 				um_set_url_from_data( directory, 'filter_' + filter_name, current_value );
 
-				var select = jQuery( '.um-search-filter select[name="' + filter_name + '"]' );
+				var select = directory.find( '.um-search-filter select[name="' + filter_name + '"]' );
 				select.find('option[value="' + removeItem + '"]').prop('disabled', false).show();
 
 				//disable options and disable select if all options are disabled
 				if ( select.find('option:not(:disabled)').length > 1 ) {
 					select.prop('disabled', false);
 				}
-				select.select2('destroy').select2({
-					dropdownParent: select.parent()
-				});
+				um_members_reinit_select( select );
 
 				if ( directory.find( '.um-search-filter select[data-um-parent="' +  filter_name + '"]' ).length > 0 ) {
 					setTimeout(function(){
@@ -1540,27 +1552,27 @@ jQuery(document.body).ready( function() {
 				um_set_url_from_data( directory, 'filter_' + filter_name + '_from','' );
 				um_set_url_from_data( directory, 'filter_' + filter_name + '_to', '' );
 
-				var $slider = jQuery( '.um-search-filter #' + filter_name + '_min' ).siblings('.um-slider');
+				var $slider = directory.find( '.um-search-filter #' + filter_name + '_min' ).siblings('.um-slider');
 				var options = $slider.slider( 'option' );
 
 				$slider.slider( 'values', [ options.min, options.max ] );
 
-				jQuery( '.um-search-filter #' + filter_name + '_min' ).val('');
-				jQuery( '.um-search-filter #' + filter_name + '_max' ).val('');
+				directory.find( '.um-search-filter #' + filter_name + '_min' ).val('');
+				directory.find( '.um-search-filter #' + filter_name + '_max' ).val('');
 
 				um_set_range_label( $slider );
 			} else if ( type === 'datepicker' ) {
 				um_set_url_from_data( directory, 'filter_' + filter_name + '_from','' );
 				um_set_url_from_data( directory, 'filter_' + filter_name + '_to', '' );
 
-				jQuery( '.um-search-filter #' + filter_name + '_from' ).val('');
-				jQuery( '.um-search-filter #' + filter_name + '_to' ).val('');
+				directory.find( '.um-search-filter #' + filter_name + '_from' ).val('');
+				directory.find( '.um-search-filter #' + filter_name + '_to' ).val('');
 			} else if ( type === 'timepicker' ) {
 				um_set_url_from_data( directory, 'filter_' + filter_name + '_from','' );
 				um_set_url_from_data( directory, 'filter_' + filter_name + '_to', '' );
 
-				jQuery( '.um-search-filter #' + filter_name + '_from' ).val('');
-				jQuery( '.um-search-filter #' + filter_name + '_to' ).val('');
+				directory.find( '.um-search-filter #' + filter_name + '_from' ).val('');
+				directory.find( '.um-search-filter #' + filter_name + '_to' ).val('');
 			} else {
 				wp.hooks.doAction( 'um_member_directory_clear_filters', type, directory, filter_name, removeItem );
 			}

@@ -264,13 +264,15 @@ if ( ! class_exists( 'um\action_scheduler\Init' ) ) {
 		/**
 		 * Returns the next timestamp for a scheduled action.
 		 *
-		 * @param string $hook Required. Name of the action hook. Default: none.
-		 * @param array  $args Arguments passed to callbacks when the hook triggers. Default: array().
-		 * @param string $group The group the job is assigned to. Default: ''.
+		 * @param string     $hook Required. Name of the action hook. Default: none.
+		 * @param array|null $args Arguments passed to callbacks when the hook triggers. Default: null, which matches
+		 *                         an action with any arguments; pass an array to match the exact arguments
+		 *                         (`array()` matches only actions without arguments).
+		 * @param string     $group The group the job is assigned to. Default: ''.
 		 *
 		 * @return int|bool The timestamp for the next occurrence of a pending scheduled action, true for an async or in-progress action or false if there is no matching action.
 		 */
-		public function next_scheduled_action( $hook, $args = array(), $group = '' ) {
+		public function next_scheduled_action( $hook, $args = null, $group = '' ) {
 			$group = $this->set_group( $group );
 
 			return as_next_scheduled_action( $hook, $args, $group );
@@ -280,13 +282,15 @@ if ( ! class_exists( 'um\action_scheduler\Init' ) ) {
 		 * Check if there is a scheduled action in the queue, but more efficiently than as_next_scheduled_action().
 		 * It’s recommended to use this function when you need to know whether a specific action is currently scheduled.
 		 *
-		 * @param string $hook Required. Name of the action hook. Default: none.
-		 * @param array  $args Arguments passed to callbacks when the hook triggers. Default: array().
-		 * @param string $group The group the job is assigned to. Default: ''.
+		 * @param string     $hook Required. Name of the action hook. Default: none.
+		 * @param array|null $args Arguments passed to callbacks when the hook triggers. Default: null, which matches
+		 *                         an action with any arguments; pass an array to match the exact arguments
+		 *                         (`array()` matches only actions without arguments).
+		 * @param string     $group The group the job is assigned to. Default: ''.
 		 *
 		 * @return bool True if a matching action is pending or in-progress, false otherwise.
 		 */
-		public function has_scheduled_action( $hook, $args = array(), $group = '' ) {
+		public function has_scheduled_action( $hook, $args = null, $group = '' ) {
 			$group = $this->set_group( $group );
 
 			return as_has_scheduled_action( $hook, $args, $group );
@@ -312,7 +316,7 @@ if ( ! class_exists( 'um\action_scheduler\Init' ) ) {
 		 *
 		 * @return array Array of action rows matching the criteria specified with $args.
 		 */
-		public function get_scheduled_actions( $args, $return_format = 'OBJECT' ) {
+		public function get_scheduled_actions( $args = array(), $return_format = 'OBJECT' ) {
 			if ( ! empty( $args['group'] ) ) {
 				$args['group'] = $this->set_group( $args['group'] );
 			}

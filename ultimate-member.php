@@ -3,15 +3,15 @@
  * Plugin Name: Ultimate Member
  * Plugin URI: http://ultimatemember.com/
  * Description: The easiest way to create powerful online communities and beautiful user profiles with WordPress
- * Version: 2.14.3
+ * Version: 2.15.0
  * Author: Ultimate Member
  * Author URI: http://ultimatemember.com/
  * License: GPLv3
  * License URI: http://www.gnu.org/licenses/gpl-3.0.txt
  * Text Domain: ultimate-member
  * Domain Path: /languages
- * Requires at least: 6.2
- * Requires PHP: 7.0
+ * Requires at least: 6.9
+ * Requires PHP: 7.2
  *
  * @package UM
  */
