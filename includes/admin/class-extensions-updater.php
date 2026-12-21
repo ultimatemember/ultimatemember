@@ -53,7 +53,8 @@ class Extensions_Updater {
 		$running_transient = 'um_' . $this->updater_data['slug'] . '_package_running';
 		set_transient( $running_transient, $version, WEEK_IN_SECONDS );
 
-		include_once $file_path;
+		// Not `include_once`: Action Scheduler can run several batches of the same package in one PHP process.
+		include $file_path;
 
 		delete_transient( $running_transient );
 		/**
