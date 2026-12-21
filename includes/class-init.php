@@ -429,6 +429,9 @@ if ( ! class_exists( 'UM' ) ) {
 			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_dispatch_email' );
 			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_schedule_empty_account_status_check' );
 			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_set_default_account_status' );
+			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_flush_temp_folder' );
+			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_flush_guest_tokens' );
+			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_check_upload_security' );
 		}
 
 		/**
