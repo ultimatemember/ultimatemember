@@ -1228,7 +1228,7 @@ if ( ! class_exists( 'um\admin\Admin' ) ) {
 						$sanitized[ $k ] = sanitize_textarea_field( $v );
 						break;
 					case 'wp_kses':
-						$sanitized[ $k ] = wp_kses_post( $v );
+						$sanitized[ $k ] = wp_kses_post( wp_unslash( $v ) );
 						break;
 				}
 			}
@@ -1287,7 +1287,7 @@ if ( ! class_exists( 'um\admin\Admin' ) ) {
 						$sanitized[ $k ] = sanitize_textarea_field( $v );
 						break;
 					case 'wp_kses':
-						$sanitized[ $k ] = wp_kses_post( $v );
+						$sanitized[ $k ] = wp_kses_post( wp_unslash( $v ) );
 						break;
 				}
 			}
@@ -1611,7 +1611,7 @@ if ( ! class_exists( 'um\admin\Admin' ) ) {
 						}
 						break;
 					case 'wp_kses':
-						$sanitized[ $k ] = wp_kses_post( $v );
+						$sanitized[ $k ] = wp_kses_post( wp_unslash( $v ) );
 						break;
 					case 'textarea':
 						$sanitized[ $k ] = sanitize_textarea_field( $v );
