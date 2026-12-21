@@ -46,6 +46,7 @@
     "gulp-clean-css": "^4.3.0",
     "jsdoc": "~4.0.2",
     "wp-hookdoc": "^0.2.0",
+    "taffydb": "^2.7.3",
     "npm-run-all": "^4.1.5",
     "@wordpress/block-editor": "^14.5.0",
     "@wordpress/blocks": "^13.10.0",
@@ -56,7 +57,6 @@
     "@wordpress/server-side-render": "^5.10.0"
   },
   "dependencies": {
-    "react": "^18.2.0",
-    "taffydb": "^2.7.3"
+    "react": "^18.2.0"
   }
 }
