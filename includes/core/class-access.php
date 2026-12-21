@@ -1800,7 +1800,10 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 			if ( is_front_page() ) {
 				if ( is_user_logged_in() && ! $ms_empty_role_access ) {
 
-					$user_default_homepage = um_user( 'default_homepage' );
+					// A role without saved UM settings (e.g. added by another plugin) has no "Can view default
+					// homepage?" value. Use the default of that setting (allowed), as the role settings screen shows it.
+					$profile               = (array) UM()->user()->profile;
+					$user_default_homepage = array_key_exists( 'default_homepage', $profile ) ? um_user( 'default_homepage' ) : 1;
 					if ( ! empty( $user_default_homepage ) ) {
 						return;
 					}
