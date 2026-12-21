@@ -40,6 +40,12 @@ if ( ! class_exists( 'um\common\actions\Emails' ) ) {
 				return;
 			}
 
+			// The email could be queued by an extension that isn't active anymore. Its settings are still in the database, but
+			// the template isn't available, so the user would get an email with the empty content.
+			if ( ! file_exists( UM()->mail()->get_email_template_path( $template, $args ) ) ) {
+				return;
+			}
+
 			// @todo Workaround for now. Maybe we need to put base $user_id everytime
 			if ( array_key_exists( 'fetch_user_id', $args ) ) {
 				// When Action Scheduler is enabled, email sending script is located out of basic functionality, so we need to fetch the user for replace placeholders.
