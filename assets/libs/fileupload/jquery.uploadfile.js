@@ -202,6 +202,12 @@
             var result = [];
             var i, part;
             for (i = 0; i < len; i++) {
+                // UM: $.param({}) is "", and "".split('&') is [""]. Without this check an empty
+                // object becomes a nameless multipart part with the value "undefined", which
+                // web application firewalls reject as a malformed multipart body (#1910).
+                if (!serialized[i]) {
+                    continue;
+                }
                 serialized[i] = serialized[i].replace(/\+/g, ' ');
                 part = serialized[i].split('=');
                 result.push([decodeURIComponent(part[0]), decodeURIComponent(part[1])]);
