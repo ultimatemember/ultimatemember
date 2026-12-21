@@ -44,6 +44,11 @@
  *   (`includes/core/*`, the old extension upgrader without Action Scheduler) and were restructured without
  *   backward compatible wrappers; 2.4.0 / 2.2.0 / 1.3.0 are the versions aligned with this core (User Locations
  *   1.3.0 also checks the profile privacy for the member directory map data).
+ * - Groups, MailChimp, myCRED, Social Login, Stripe, Zapier, Unsplash, WooCommerce and User Exporter require the
+ *   versions released together with this core (Groups 2.7.0, MailChimp 2.8.0, myCRED 3.0.0, Social Login 2.7.2,
+ *   Stripe 1.7.8, Zapier 1.2.9, Unsplash 2.2.0, WooCommerce 2.5.0, User Exporter 1.1.3), the same as all other
+ *   extensions: every extension requires its latest version, audited for this release or not.
+ * - Videos checks the `videos` key, which was missing: the extension refused to load with any version.
  *
  * @package UM\Tests
  */
@@ -102,6 +107,16 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 		$notices       = 'Ultimate Member - Notices';
 		$locations     = 'Ultimate Member - User Locations';
 		$tabs          = 'Ultimate Member - Profile Tabs';
+		$groups        = 'Ultimate Member - Groups';
+		$mailchimp     = 'Ultimate Member - MailChimp';
+		$mycred        = 'Ultimate Member - myCRED';
+		$social_login  = 'Ultimate Member - Social Login';
+		$stripe        = 'Ultimate Member - Stripe';
+		$zapier        = 'Ultimate Member - Zapier';
+		$unsplash      = 'Ultimate Member - Unsplash';
+		$woocommerce   = 'Ultimate Member - WooCommerce';
+		$exporter      = 'Ultimate Member - User Exporter';
+		$videos        = 'Ultimate Member - Videos';
 
 		return array(
 			'forumwp 2.1.9 is outdated'         => array( 'forumwp', $forumwp, '2.1.9', true ),
@@ -163,6 +178,85 @@ class UM_Core_ExtensionDependenciesTest extends UM_UnitTestCase {
 			'tabs 1.1.3 is outdated'            => array( 'profile-tabs', $tabs, '1.1.3', true ),
 			'tabs 1.2.0 is compatible'          => array( 'profile-tabs', $tabs, '1.2.0', false ),
 			'tabs 1.2.1 is compatible'          => array( 'profile-tabs', $tabs, '1.2.1', false ),
+			'groups 2.6.0 is outdated'          => array( 'groups', $groups, '2.6.0', true ),
+			'groups 2.7.0 is compatible'        => array( 'groups', $groups, '2.7.0', false ),
+			'mailchimp 2.7.1 is outdated'       => array( 'mailchimp', $mailchimp, '2.7.1', true ),
+			'mailchimp 2.8.0 is compatible'     => array( 'mailchimp', $mailchimp, '2.8.0', false ),
+			'mycred 2.2.9 is outdated'          => array( 'mycred', $mycred, '2.2.9', true ),
+			'mycred 3.0.0 is compatible'        => array( 'mycred', $mycred, '3.0.0', false ),
+			'social login 2.7.1 is outdated'    => array( 'social-login', $social_login, '2.7.1', true ),
+			'social login 2.7.2 is compatible'  => array( 'social-login', $social_login, '2.7.2', false ),
+			'stripe 1.7.7 is outdated'          => array( 'stripe', $stripe, '1.7.7', true ),
+			'stripe 1.7.8 is compatible'        => array( 'stripe', $stripe, '1.7.8', false ),
+			'zapier 1.2.2 is outdated'          => array( 'zapier', $zapier, '1.2.2', true ),
+			'zapier 1.2.9 is compatible'        => array( 'zapier', $zapier, '1.2.9', false ),
+			'unsplash 2.1.4 is outdated'        => array( 'unsplash', $unsplash, '2.1.4', true ),
+			'unsplash 2.2.0 is compatible'      => array( 'unsplash', $unsplash, '2.2.0', false ),
+			'woocommerce 2.4.4 is outdated'     => array( 'woocommerce', $woocommerce, '2.4.4', true ),
+			'woocommerce 2.5.0 is compatible'   => array( 'woocommerce', $woocommerce, '2.5.0', false ),
+			'exporter 1.1.2 is outdated'        => array( 'user-exporter', $exporter, '1.1.2', true ),
+			'exporter 1.1.3 is compatible'      => array( 'user-exporter', $exporter, '1.1.3', false ),
+			'videos 1.0.0 is compatible'        => array( 'videos', $videos, '1.0.0', false ),
 		);
+	}
+
+	/**
+	 * Every extension released together with this core requires its 2.15.0-aligned version (the latest one), so a
+	 * required version can't be lowered or left behind by accident.
+	 *
+	 * @dataProvider data_release_versions
+	 *
+	 * @param string $ext_key  Extension key in `UM()->dependencies()->ext_required_version`.
+	 * @param string $expected Extension version released together with this core.
+	 */
+	public function test_required_version_is_release_version( $ext_key, $expected ) {
+		$this->assertArrayHasKey( $ext_key, UM()->dependencies()->ext_required_version );
+		$this->assertSame( $expected, UM()->dependencies()->ext_required_version[ $ext_key ] );
+	}
+
+	/**
+	 * @return array
+	 */
+	public function data_release_versions() {
+		$versions = array(
+			'bbpress'              => '2.2.0',
+			'followers'            => '2.4.0',
+			'forumwp'              => '2.2.0',
+			'friends'              => '2.4.0',
+			'groups'               => '2.7.0',
+			'jobboardwp'           => '1.1.0',
+			'mailchimp'            => '2.8.0',
+			'messaging'            => '2.5.0',
+			'mycred'               => '3.0.0',
+			'notices'              => '2.2.0',
+			'notifications'        => '2.4.0',
+			'online'               => '2.3.0',
+			'private-content'      => '2.2.0',
+			'profile-completeness' => '2.4.0',
+			'profile-tabs'         => '1.2.0',
+			'recaptcha'            => '2.4.0',
+			'reviews'              => '2.3.0',
+			'social-activity'      => '2.5.0',
+			'social-login'         => '2.7.2',
+			'stripe'               => '1.7.8',
+			'terms-conditions'     => '2.3.0',
+			'unsplash'             => '2.2.0',
+			'user-bookmarks'       => '2.2.0',
+			'user-exporter'        => '1.1.3',
+			'user-locations'       => '1.3.0',
+			'user-notes'           => '1.2.0',
+			'user-photos'          => '2.3.0',
+			'user-tags'            => '2.4.0',
+			'verified-users'       => '2.3.0',
+			'videos'               => '1.0.0',
+			'woocommerce'          => '2.5.0',
+			'zapier'               => '1.2.9',
+		);
+
+		$data = array();
+		foreach ( $versions as $ext_key => $version ) {
+			$data[ "{$ext_key} {$version}" ] = array( $ext_key, $version );
+		}
+		return $data;
 	}
 }
