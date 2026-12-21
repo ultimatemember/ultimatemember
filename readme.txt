@@ -216,6 +216,7 @@ IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSI
 * Fixed: Super Admin checks on sites without a role and bulk actions capability checks in wp-admin > Users.
 * Fixed: Capability checks on self-edit and self-delete. The Account > Delete Account tab is displayed only when the role can delete its own account.
 * Fixed: Profile fields of private profiles are displayed in the member directory cards.
+* Fixed: Pending emails stayed in the Action Scheduler queue after the plugin deactivation.
 * Fixed: Photo downloads of private users. Photo visibility is checked by role, profile visibility is checked for other uploaded files.
 * Fixed: Cover photo size in the member directory.
 * Fixed: User cache wasn't cleared when a role is added or removed.

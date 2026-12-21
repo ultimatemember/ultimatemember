@@ -131,6 +131,50 @@ class UM_Core_ActionSchedulerTest extends UM_UnitTestCase {
 	}
 
 	/**
+	 * Without args and group, Action Scheduler cancels the actions with any args. The wrapper adds
+	 * its own group, it must not turn the default `array()` into "only actions without args".
+	 */
+	public function test_unschedule_all_actions_cancels_any_args_by_default() {
+		$scheduler = UM()->maybe_action_scheduler();
+
+		$this->schedule( self::HOOK, array() );
+		$this->schedule( self::HOOK, array( 'page' => 1 ) );
+		$this->schedule( self::HOOK, array( 'page' => 2 ) );
+		as_schedule_single_action( time() + HOUR_IN_SECONDS, self::HOOK, array( 'page' => 1 ), 'um_tests_foreign_group' );
+
+		$scheduler->unschedule_all_actions( self::HOOK );
+
+		$this->assertFalse( $scheduler->has_scheduled_action( self::HOOK ) );
+		$this->assertTrue( as_has_scheduled_action( self::HOOK, null, 'um_tests_foreign_group' ), 'Actions of other groups are kept.' );
+	}
+
+	public function test_unschedule_all_actions_with_args_cancels_only_these_args() {
+		$scheduler = UM()->maybe_action_scheduler();
+
+		$this->schedule( self::HOOK, array( 'page' => 1 ) );
+		$this->schedule( self::HOOK, array( 'page' => 2 ) );
+
+		$scheduler->unschedule_all_actions( self::HOOK, array( 'page' => 1 ) );
+
+		$this->assertFalse( $scheduler->has_scheduled_action( self::HOOK, array( 'page' => 1 ) ) );
+		$this->assertTrue( $scheduler->has_scheduled_action( self::HOOK, array( 'page' => 2 ) ) );
+	}
+
+	/**
+	 * Pending emails (of the core and the extensions) always have args.
+	 */
+	public function test_deactivation_cancels_pending_emails() {
+		UM()->options()->update( 'enable_as_email_sending', 1 );
+
+		$this->schedule( 'um_dispatch_email', array( 'user@example.org', 'welcome_email', array( 'fetch_user_id' => 1 ) ) );
+		$this->assertTrue( UM()->maybe_action_scheduler()->has_scheduled_action( 'um_dispatch_email' ) );
+
+		UM()->deactivation();
+
+		$this->assertFalse( UM()->maybe_action_scheduler()->has_scheduled_action( 'um_dispatch_email' ) );
+	}
+
+	/**
 	 * The "empty account status" admin notice checks whether the status batch is already queued.
 	 * Batch actions are scheduled with page/total/pages args, so the check must not compare args.
 	 */
