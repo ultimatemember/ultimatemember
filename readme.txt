@@ -222,6 +222,7 @@ IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSI
 * Fixed: User cache wasn't cleared when a role is added or removed.
 * Fixed: PHP warning about undefined `$form_id`.
 * Fixed: The database upgrade of an extension wasn't continued if the extension was deactivated during the upgrade.
+* Fixed: The database upgrade of an extension stopped if several batches of the package ran in one PHP process (e.g. WP-CLI).
 * Fixed: Invalid settings fields are skipped during filtering.
 * Fixed: Allowed `<small>` HTML tag in the allowed markup and normalized HTML whitespace in the AJAX output.
 * Fixed: Upload modal button CSS.

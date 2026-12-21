@@ -49,7 +49,6 @@ class UM_Admin_ExtensionsUpdaterTest extends UM_UnitTestCase {
 		}
 
 		self::$runs = 0;
-		// A unique directory per test, because the updater loads the package file via `include_once`.
 		$this->dir = trailingslashit( get_temp_dir() ) . uniqid( 'um-tests-ext-', false ) . '/';
 		wp_mkdir_p( $this->dir . 'includes/updates' );
 
@@ -173,6 +172,31 @@ class UM_Admin_ExtensionsUpdaterTest extends UM_UnitTestCase {
 		$this->open_admin_page();
 		$this->assertCount( 0, $this->pending( self::START ) );
 		$this->assertSame( 1, self::$runs );
+		$this->assert_upgraded();
+	}
+
+	/**
+	 * Every batch of a paginated package schedules the next one. Action Scheduler can run several of them in one
+	 * PHP process (e.g. `wp action-scheduler run`), so the package file must be executed every time.
+	 */
+	public function test_all_batches_run_in_one_process() {
+		$this->create_package(
+			"\$scheduler = UM()->maybe_action_scheduler();
+			if ( UM_Admin_ExtensionsUpdaterTest::\$runs < 3 ) {
+				\$scheduler->schedule_single_action( time() + \$delay, \$hooks['start'], array( 'version' => \$version, 'path' => __FILE__, 'delay' => \$delay, 'per_page' => \$per_page ) );
+				return;
+			}
+			\$scheduler->schedule_single_action( time() + 1, \$hooks['complete'], array( 'version' => \$version ) );"
+		);
+		$this->activate_extension();
+		$this->open_admin_page();
+
+		$this->run_action( self::START );
+		$this->run_action( self::START );
+		$this->run_action( self::START );
+		$this->run_action( self::COMPLETE );
+
+		$this->assertSame( 3, self::$runs );
 		$this->assert_upgraded();
 	}
 
