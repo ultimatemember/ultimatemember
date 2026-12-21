@@ -251,11 +251,19 @@ if ( ! class_exists( 'um\action_scheduler\Init' ) ) {
 		/**
 		 * Cancel all occurrences of a scheduled action.
 		 *
-		 * @param string $hook The hook that the job will trigger.
-		 * @param array  $args Args that would have been passed to the job.
-		 * @param string $group The group the job is assigned to.
+		 * @param string     $hook  The hook that the job will trigger.
+		 * @param array|null $args  Args that would have been passed to the job. Default: array(). When both `$args`
+		 *                          and `$group` are empty, the actions with any arguments are canceled, the same as
+		 *                          in `as_unschedule_all_actions()`.
+		 * @param string     $group The group the job is assigned to. Default: ''.
 		 */
 		public function unschedule_all_actions( $hook, $args = array(), $group = '' ) {
+			// Action Scheduler ignores empty args only when there is no group, but the wrapper always sets the group.
+			// Pass `null` to not limit the search to the actions without arguments.
+			if ( empty( $args ) && empty( $group ) ) {
+				$args = null;
+			}
+
 			$group = $this->set_group( $group );
 
 			as_unschedule_all_actions( $hook, $args, $group );
