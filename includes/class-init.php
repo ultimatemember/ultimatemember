@@ -12,30 +12,30 @@ if ( ! class_exists( 'UM' ) ) {
 	 * @class UM
 	 * @version 2.0
 	 *
-	 * @method UM_bbPress_API bbPress_API()
-	 * @method UM_Followers_API Followers_API()
-	 * @method UM_Friends_API Friends_API()
+	 * @method UM_bbPress bbPress()
+	 * @method UM_Followers Followers()
+	 * @method UM_Friends Friends()
 	 * @method UM_Mailchimp Mailchimp()
-	 * @method UM_Messaging_API Messaging_API()
+	 * @method UM_Messaging Messaging()
 	 * @method UM_myCRED myCRED()
 	 * @method UM_Notices Notices()
-	 * @method UM_Notifications_API Notifications_API()
+	 * @method UM_Notifications Notifications()
 	 * @method UM_Online Online()
-	 * @method UM_Profile_Completeness_API Profile_Completeness_API()
-	 * @method UM_reCAPTCHA reCAPTCHA()
+	 * @method UM_Profile_Completeness Profile_Completeness()
+	 * @method UM_ReCAPTCHA ReCAPTCHA()
 	 * @method UM_Reviews Reviews()
-	 * @method UM_Activity_API Activity_API()
+	 * @method UM_Activity Activity()
 	 * @method UM_Social_Login_API Social_Login_API()
 	 * @method UM_User_Tags User_Tags()
-	 * @method UM_Verified_Users_API Verified_Users_API()
-	 * @method UM_WooCommerce_API WooCommerce_API()
+	 * @method UM_Verified_Users Verified_Users()
+	 * @method UM_WooCommerce WooCommerce()
 	 * @method UM_Terms_Conditions Terms_Conditions()
 	 * @method UM_Private_Content Private_Content()
 	 * @method UM_User_Locations User_Locations()
 	 * @method UM_User_Photos User_Photos()
 	 * @method UM_Groups Groups()
 	 * @method UM_Frontend_Posting Frontend_Posting()
-	 * @method UM_Notes Notes()
+	 * @method UM_User_Notes User_Notes()
 	 * @method UM_User_Bookmarks User_Bookmarks()
 	 * @method UM_Unsplash Unsplash()
 	 * @method UM_ForumWP ForumWP()
@@ -43,6 +43,7 @@ if ( ! class_exists( 'UM' ) ) {
 	 * @method UM_JobBoardWP JobBoardWP()
 	 * @method UM_Zapier Zapier()
 	 * @method UM_Stripe_API Stripe_API()
+	 * @method UM_User_Exporter_API User_Exporter_API()
 	 * @method UM_Google_Authenticator Google_Authenticator()
 	 */
 	final class UM extends UM_Functions {
@@ -200,6 +201,8 @@ if ( ! class_exists( 'UM' ) ) {
 				// @todo build the proper 'init' priorities hook and docs about.
 				// include hook files
 				add_action( 'plugins_loaded', array( &$this, 'init' ), 0 );
+				// Sync DB tables and rewrite rules after the plugin files were updated. Must run before `um_core_loaded`.
+				add_action( 'plugins_loaded', array( &$this, 'maybe_version_upgrade' ), -20 );
 				// run hook for extensions init
 				add_action( 'plugins_loaded', array( &$this, 'extensions_init' ), -19 );
 
@@ -372,6 +375,50 @@ if ( ! class_exists( 'UM' ) ) {
 		}
 
 		/**
+		 * Runs the version-dependent setup once after the plugin files were updated.
+		 *
+		 * WordPress doesn't fire the activation hook on plugin update (the plugin is re-activated silently),
+		 * so DB tables added to `Setup::create_db()` and new rewrite rules would never be applied on existing sites.
+		 * The check compares the stored `um_version` option with the current UM_VERSION and, on mismatch:
+		 * - runs `Setup::create_db()` (dbDelta is idempotent: creates missing tables, updates changed ones);
+		 * - schedules the rewrite rules flush via `Rewrite::reset_rules()`, which is applied on the next
+		 *   non-AJAX `wp_loaded` when all post types and rules are registered.
+		 *
+		 * The first install is handled by the activation hook, so an empty `um_version` is skipped here.
+		 *
+		 * @since 2.15.0
+		 */
+		public function maybe_version_upgrade() {
+			$version = get_option( 'um_version' );
+			if ( empty( $version ) || UM_VERSION === $version ) {
+				return;
+			}
+
+			// Avoid parallel runs right after update when many requests come at the same time. The lock expires after 1 minute.
+			if ( false !== get_transient( 'um_version_upgrade_lock' ) ) {
+				return;
+			}
+			set_transient( 'um_version_upgrade_lock', 1, MINUTE_IN_SECONDS );
+
+			$this->setup()->create_db();
+			$this->rewrite()->reset_rules();
+
+			update_option( 'um_version', UM_VERSION );
+			delete_transient( 'um_version_upgrade_lock' );
+
+			/**
+			 * Fires once after Ultimate Member detected the plugin version change and synced DB tables.
+			 *
+			 * @since 2.15.0
+			 * @hook um_version_upgraded
+			 *
+			 * @param {string} $old_version Previously stored version.
+			 * @param {string} $new_version Current plugin version.
+			 */
+			do_action( 'um_version_upgraded', $version, UM_VERSION );
+		}
+
+		/**
 		 * Plugin Deactivation
 		 *
 		 * @since 2.3
@@ -382,6 +429,9 @@ if ( ! class_exists( 'UM' ) ) {
 			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_dispatch_email' );
 			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_schedule_empty_account_status_check' );
 			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_set_default_account_status' );
+			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_flush_temp_folder' );
+			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_flush_guest_tokens' );
+			$this->maybe_action_scheduler()->unschedule_all_actions( 'um_check_upload_security' );
 		}
 
 		/**
@@ -514,6 +564,7 @@ if ( ! class_exists( 'UM' ) ) {
 			$this->gdpr();
 			$this->member_directory();
 			$this->blocks();
+			$this->uploader();
 
 			// If multisite networks active
 			if ( is_multisite() ) {

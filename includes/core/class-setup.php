@@ -45,6 +45,21 @@ PRIMARY KEY  (umeta_id),
 KEY user_id_indx (user_id),
 KEY meta_key_indx (um_key),
 KEY meta_value_indx (um_value(191))
+) $charset_collate;
+CREATE TABLE {$wpdb->prefix}um_guest_tokens (
+id bigint(20) unsigned NOT NULL auto_increment,
+token varchar(64) NOT NULL UNIQUE,
+ip_address varchar(45),
+user_agent text,
+created_at timestamp DEFAULT CURRENT_TIMESTAMP,
+PRIMARY KEY  (id)
+) $charset_collate;
+CREATE TABLE {$wpdb->prefix}um_guest_download_attempts (
+id bigint(20) unsigned NOT NULL auto_increment,
+token varchar(64) NOT NULL,
+ip_address varchar(45),
+request_time timestamp DEFAULT CURRENT_TIMESTAMP,
+PRIMARY KEY  (id)
 ) $charset_collate;";
 
 			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -330,6 +345,9 @@ KEY meta_value_indx (um_value(191))
 		/**
 		 * Build the Font Awesome icons list and store it in the `um_icons_list` option when it's missing or outdated.
 		 *
+		 * @since 2.8.6
+		 * @since 2.14.1 uses `build_icons_list()` to operate with the fontawesome files.
+		 *
 		 * @return array The icons list. Always an array, even if the option couldn't be stored.
 		 */
 		public function set_icons_options() {
@@ -353,6 +371,8 @@ KEY meta_value_indx (um_value(191))
 		 * Falls back to the list built in memory when the `um_icons_list` option can't be stored or read back
 		 * (e.g. `option_value` column too small, DB write error, broken object cache).
 		 *
+		 * @since 2.14.1
+		 *
 		 * @return array
 		 */
 		public function get_icons_list() {
@@ -371,7 +391,7 @@ KEY meta_value_indx (um_value(191))
 		/**
 		 * Build the icons list from the Font Awesome metadata.
 		 *
-		 * @version 2.14.1
+		 * @since 2.14.1
 		 *
 		 * @return array
 		 */

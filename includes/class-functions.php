@@ -782,6 +782,7 @@ if ( ! class_exists( 'UM_Functions' ) ) {
 						),
 						'noscript'   => array(),
 						'del'        => array(),
+						'small'      => array(),
 						'blockquote' => array(
 							'cite' => true,
 						),
@@ -888,15 +889,17 @@ if ( ! class_exists( 'UM_Functions' ) ) {
 			 * Note: Please use the `wp_kses()` allowed tags structure.
 			 *
 			 * @since 2.5.4
+			 * @since 2.15.0 Added the `$ignore_global` parameter.
 			 * @hook um_late_escaping_allowed_tags
 			 *
-			 * @param {array}  $allowed_html Allowed HTML tags with attributes.
-			 * @param {string} $context      Function context 'wp-admin' for Admin Dashboard echo, 'templates' for the frontend.
+			 * @param {array}  $allowed_html  Allowed HTML tags with attributes.
+			 * @param {string} $context       Function context 'wp-admin' for Admin Dashboard echo, 'templates' for the frontend.
+			 * @param {bool}   $ignore_global Whether to ignore globally allowed HTML tags and attributes.
 			 *
 			 * @return {array} Allowed HTML tags with attributes.
 			 *
 			 * @example <caption>It adds iframe HTML tag and 'onclick' attribute for strong tag.</caption>
-			 * function add_extra_kses_allowed_tags( $allowed_html, $context ) {
+			 * function add_extra_kses_allowed_tags( $allowed_html, $context, $ignore_global ) {
 			 *     if ( 'templates' === $context ) {
 			 *         $allowed_html['iframe'] = array(
 			 *             'src' => true,
@@ -905,9 +908,93 @@ if ( ! class_exists( 'UM_Functions' ) ) {
 			 *     }
 			 *     return $allowed_html;
 			 * }
-			 * add_filter( 'um_late_escaping_allowed_tags', 'add_extra_kses_allowed_tags', 10, 2 );
+			 * add_filter( 'um_late_escaping_allowed_tags', 'add_extra_kses_allowed_tags', 10, 3 );
 			 */
-			return apply_filters( 'um_late_escaping_allowed_tags', $allowed_html, $context );
+			return apply_filters( 'um_late_escaping_allowed_tags', $allowed_html, $context, $ignore_global );
+		}
+
+		/**
+		 * Disable page caching and set or clear cookie.
+		 *
+		 * @param string    $name     Required. Specifies the name of the cookie.
+		 * @param string    $value    Optional. Specifies the value of the cookie.
+		 * @param int       $expire   Optional. Specifies when the cookie expires. The value: time()+86400*30, will set the cookie to expire in 30 days. If this parameter is omitted or set to 0, the cookie will expire at the end of the session (when the browser closes). Default is 0
+		 * @param string    $path     Optional. Specifies the server path of the cookie. If set to "/", the cookie will be available within the entire domain. If set to "/php/", the cookie will only be available within the php directory and all sub-directories of php. The default value is the current directory that the cookie is being set in
+		 * @param bool|null $secure   Optional. Specifies whether or not the cookie should only be transmitted over a secure HTTPS connection. TRUE indicates that the cookie will only be set if a secure connection exists. Default is `is_ssl()` function value.
+		 * @param bool      $httponly Optional. If set to TRUE the cookie will be accessible only through the HTTP protocol (the cookie will not be accessible by scripting languages). This setting can help to reduce identity theft through XSS attacks. Default is true.
+		 *
+		 * @return bool True if the cookie was sent. False if the headers were already sent or `setcookie()` failed.
+		 *
+		 * @since 2.15.0
+		 */
+		public static function setcookie( $name, $value = '', $expire = 0, $path = '', $secure = null, $httponly = true ) {
+			if ( headers_sent( $file, $line ) ) {
+				/**
+				 * Fires when Ultimate Member can't set or clear a cookie because the headers were already sent.
+				 *
+				 * The cookie can't be sent in the current request anymore, but this hook lets you log the problem
+				 * or handle it in a different way.
+				 *
+				 * @param {string} $name  Cookie name.
+				 * @param {string} $value Cookie value. Empty when the cookie is being cleared.
+				 * @param {string} $file  File where the output started.
+				 * @param {int}    $line  Line where the output started.
+				 *
+				 * @since 2.15.0
+				 * @hook um_setcookie_headers_sent
+				 *
+				 * @example <caption>Log the cookies that couldn't be sent.</caption>
+				 * function my_um_setcookie_headers_sent( $name, $value, $file, $line ) {
+				 *     error_log( "UM cookie {$name} not sent: output started at {$file}:{$line}" );
+				 * }
+				 * add_action( 'um_setcookie_headers_sent', 'my_um_setcookie_headers_sent', 10, 4 );
+				 */
+				do_action( 'um_setcookie_headers_sent', $name, $value, $file, $line );
+				return false;
+			}
+
+			if ( empty( $value ) ) {
+				$expire = absint( time() - YEAR_IN_SECONDS );
+			}
+			if ( empty( $path ) ) {
+				list( $path ) = explode( '?', wp_unslash( $_SERVER['REQUEST_URI'] ) );
+			}
+
+			if ( is_null( $secure ) ) {
+				$secure = is_ssl();
+			}
+
+			/**
+			 * Filters whether to discard all output buffers before setting or clearing the cookie.
+			 *
+			 * Return false if the output buffers opened earlier have to be kept (e.g. by page cache or minify plugins).
+			 *
+			 * @param {bool}   $flush Whether to discard all output buffers. Default true.
+			 * @param {string} $name  Cookie name.
+			 *
+			 * @return {bool} Whether to discard all output buffers.
+			 *
+			 * @since 2.15.0
+			 * @hook um_setcookie_flush_buffers
+			 *
+			 * @example <caption>Keep the output buffers for the guest token cookie.</caption>
+			 * function my_um_setcookie_flush_buffers( $flush, $name ) {
+			 *     if ( 'um_guest_token' === $name ) {
+			 *         $flush = false;
+			 *     }
+			 *     return $flush;
+			 * }
+			 * add_filter( 'um_setcookie_flush_buffers', 'my_um_setcookie_flush_buffers', 10, 2 );
+			 */
+			if ( apply_filters( 'um_setcookie_flush_buffers', true, $name ) ) {
+				$levels = ob_get_level();
+				for ( $i = 0; $i < $levels; $i++ ) {
+					@ob_end_clean(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- flush all buffers
+				}
+			}
+
+			nocache_headers();
+			return setcookie( $name, $value, $expire, $path, COOKIE_DOMAIN, $secure, $httponly );
 		}
 
 		/**

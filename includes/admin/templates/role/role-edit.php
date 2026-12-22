@@ -55,7 +55,14 @@ if ( ! empty( $_GET['id'] ) ) {
 	// roles e.g. "潜水艦subs" with both latin + not-UTB-8 symbols had invalid role ID
 	$role_id = sanitize_title( $_GET['id'] );
 
-	$data = get_option( "um_role_{$role_id}_meta", array() );
+	$data = get_option( "um_role_{$role_id}_meta", false );
+
+	// The role has no UM settings yet (e.g. a role added by another plugin): prefill "Can edit other member
+	// accounts?" and "Can delete other members?" from the WordPress capabilities of the role, so the first save
+	// doesn't take away the user management rights the role already has.
+	if ( false === $data ) {
+		$data = UM()->roles()->get_default_role_meta_from_caps( $role_id );
+	}
 
 	if ( empty( $data['_um_is_custom'] ) ) {
 		$data['name'] = $wp_roles->roles[ $role_id ]['name'];
