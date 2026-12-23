@@ -131,7 +131,12 @@ function um_is_predefined_page( $slug, $post = null ) {
 		return false;
 	}
 
-	return um_get_predefined_page_id( $slug ) === $post->ID;
+	$predefined_page_id = um_get_predefined_page_id( $slug );
+	if ( empty( $predefined_page_id ) ) {
+		return false;
+	}
+
+	return (int) $predefined_page_id === (int) $post->ID;
 }
 
 /**
