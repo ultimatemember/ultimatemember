@@ -1,5 +1,12 @@
 ﻿== Changelog ==
 
+= 2.14.4 December 23, 2026 =
+
+* Bugfixes:
+
+  - Fixed: Security issue related to Stored Cross-Site Scripting via the `data-element` and `data-parent` attributes of the dropdown menus. The attribute values are used only as selectors and are never parsed as HTML. (Reported via Patchstack).
+  - Fixed: Profile dropdown menus (`.um-dropdown`) are handled only inside the Ultimate Member containers (`.um`), and an invalid selector in one menu no longer breaks other menus on the page.
+
 = 2.14.3 November 25, 2026 =
 
 * Enhancements:
