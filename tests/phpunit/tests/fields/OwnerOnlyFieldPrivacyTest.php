@@ -28,6 +28,8 @@ class UM_Fields_OwnerOnlyFieldPrivacyTest extends UM_UnitTestCase {
 
 		$this->create_um_role( 'reviewer' );
 		$this->owner_id = $this->create_user_with_roles( 'subscriber' );
+		// Files and card fields of the profiles that the viewer can't view are hidden regardless of the field privacy.
+		UM()->common()->users()->set_status( $this->owner_id, 'approved' );
 		update_user_meta( $this->owner_id, 'passport', 'file_passport.pdf' );
 	}
 
@@ -46,7 +48,9 @@ class UM_Fields_OwnerOnlyFieldPrivacyTest extends UM_UnitTestCase {
 		} elseif ( 'owner' === $viewer ) {
 			$this->act_as( $this->owner_id );
 		} else {
-			$this->act_as( $this->create_user_with_roles( $viewer ) );
+			$viewer_id = $this->create_user_with_roles( $viewer );
+			UM()->common()->users()->set_status( $viewer_id, 'approved' );
+			$this->act_as( $viewer_id );
 		}
 	}
 
@@ -207,7 +211,7 @@ class UM_Fields_OwnerOnlyFieldPrivacyTest extends UM_UnitTestCase {
 			'um_form'   => $form_id,
 			'um_field'  => 'passport',
 			'um_user'   => $this->owner_id,
-			'um_verify' => wp_create_nonce( "um-download-nonce-{$this->owner_id}-{$form_id}" ),
+			'um_verify' => wp_create_nonce( "um-download-nonce-{$this->owner_id}-{$form_id}-passport" ),
 		);
 		foreach ( $query_vars as $query_var => $value ) {
 			set_query_var( $query_var, $value );
