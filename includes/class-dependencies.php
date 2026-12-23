@@ -203,13 +203,13 @@ if ( ! class_exists( 'um\Dependencies' ) ) {
 					if ( UM()->is_new_ui() ) {
 						// translators: %1$s is an extension name; %2$s is a plugin name; %3$s is a required version.
 						$message = sprintf( __( 'When new UI is enabled this version of <strong>"%1$s"</strong> requires the core <strong>%2$s</strong> plugin to be <strong>%3$s</strong> or higher.', 'ultimate-member' ), $ext_title, UM_PLUGIN_NAME, $um_required_ver ) .
-							'<br />' .
+							'<br /> ' .
 							// translators: %s: plugin name.
 							sprintf( __( 'Please update <strong>%s</strong> to the latest version or disable new UI.', 'ultimate-member' ), UM_PLUGIN_NAME );
 					} else {
 						// translators: %1$s is an extension name; %2$s is a plugin name; %3$s is a required version.
 						$message = sprintf( __( 'This version of <strong>"%1$s"</strong> requires the core <strong>%2$s</strong> plugin to be <strong>%3$s</strong> or higher.', 'ultimate-member' ), $ext_title, UM_PLUGIN_NAME, $um_required_ver ) .
-							'<br />' .
+							'<br /> ' .
 							// translators: %s: plugin name.
 							sprintf( __( 'Please update <strong>%s</strong> to the latest version.', 'ultimate-member' ), UM_PLUGIN_NAME );
 					}
@@ -240,7 +240,7 @@ if ( ! class_exists( 'um\Dependencies' ) ) {
 
 				// translators: %1$s is an extension name; %2$s is an extension version.
 				return sprintf( __( 'Please check <strong>"%1$s" %2$s</strong> extension\'s folder name.', 'ultimate-member' ), $ext_title, $ext_ver ) .
-					'<br />' .
+					'<br /> ' .
 					// translators: %s: extension name.
 					sprintf( __( 'Correct folder name is <strong>"%s"</strong>', 'ultimate-member' ), "um-{$ext_key}" );
 			}
