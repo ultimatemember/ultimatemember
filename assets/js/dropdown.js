@@ -178,7 +178,11 @@
 
 				/* trigger 'click' in the original menu */
 				var attrClass = $(e.currentTarget).attr('class');
-				self.$menu.find('li a[class="' + attrClass + '"]').trigger('click');
+				if ( typeof attrClass === 'string' ) {
+					self.$menu.find('li a').filter( function () {
+						return $(this).attr('class') === attrClass;
+					} ).trigger('click');
+				}
 
 				/* hide dropdown */
 				if ( self.$element.data('um-new-dropdown-show') ) {
@@ -238,8 +242,12 @@
 			}
 
 			if ( '' !== self.data.element && -1 === self.data.element.indexOf('<') && '' !== self.data.trigger && um_dropdownMenu.screenTriggers[ self.data.element ] !== self.data.trigger ) {
-				um_dropdownMenu.screenTriggers[ self.data.element ] = self.data.trigger;
-				$(document.body).on( self.data.trigger, self.data.element, self.triggerHandler );
+				try {
+					$(document.body).on( self.data.trigger, self.data.element, self.triggerHandler );
+					um_dropdownMenu.screenTriggers[ self.data.element ] = self.data.trigger;
+				} catch (e) {
+					// jQuery throws an error on an invalid selector. It must not break the init of other menus on the page.
+				}
 			}
 		}
 
