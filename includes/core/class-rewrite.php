@@ -42,7 +42,8 @@ if ( ! class_exists( 'um\core\Rewrite' ) ) {
 		public function maybe_flush_rewrite_rules() {
 			if ( get_option( 'um_flush_rewrite_rules' ) ) {
 				flush_rewrite_rules( false );
-				delete_option( 'um_flush_rewrite_rules' );
+				// Turn the flag off instead of deleting it: a stored option is autoloaded, a missing one is queried on every request.
+				update_option( 'um_flush_rewrite_rules', 0, true );
 			}
 		}
 

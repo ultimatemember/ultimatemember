@@ -104,6 +104,19 @@ if ( ! class_exists( 'um\core\Roles_Capabilities' ) ) {
 			$role_keys = get_option( 'um_roles', array() );
 			$um_roles  = array_map( array( &$this, 'key_to_role_id_mapping' ), $role_keys );
 
+			// Load the UM meta of all roles in one query. Roles added by other plugins have none, and each missing
+			// option would otherwise cost a query of its own on every request.
+			$meta_options = array();
+			foreach ( array_keys( $wp_roles->roles ) as $role_id ) {
+				if ( ! in_array( $role_id, $um_roles, true ) ) {
+					$meta_options[] = "um_role_{$role_id}_meta";
+				}
+			}
+			foreach ( $role_keys as $role_key ) {
+				$meta_options[] = "um_role_{$role_key}_meta";
+			}
+			wp_prime_option_caches( $meta_options );
+
 			// Add UM role data to WP Roles.
 			foreach ( $wp_roles->roles as $role_id => $role_data ) {
 				// Skip custom UM roles meta here, because it's added below. See: "Add custom UM roles".
