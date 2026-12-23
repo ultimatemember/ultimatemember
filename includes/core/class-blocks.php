@@ -18,21 +18,32 @@ if ( ! class_exists( 'um\core\Blocks' ) ) {
 		 */
 		public function __construct() {
 			add_action( 'init', array( &$this, 'block_editor_render' ), 11 );
-			add_filter( 'block_type_metadata_settings', array( &$this, 'block_type_metadata_settings' ), 9999, 2 );
+			add_filter( 'register_block_type_args', array( &$this, 'add_restriction_attributes' ), 9999, 2 );
 		}
 
 		/**
-		 * Add attribute types if restricted blocks is active.
+		 * Add UM restriction attributes to every registered block type if restricted blocks is active.
 		 *
-		 * @param array $settings Array of determined settings for registering a block type.
-		 * @param array $args     Metadata provided for registering a block type.
+		 * The `register_block_type_args` filter runs for all server-side registrations (block.json metadata,
+		 * array arguments and WP_Block_Type instances), so the server-side attributes schema always matches
+		 * the attributes added in the editor via the `blocks.registerBlockType` JS filter. Otherwise, the
+		 * REST block-renderer endpoint rejects UM attributes for blocks registered without block.json.
+		 *
+		 * @since 2.15.1
+		 *
+		 * @param array  $settings   Array of arguments for registering a block type.
+		 * @param string $block_name Block name including namespace.
 		 *
 		 * @return array
 		 */
-		public function block_type_metadata_settings( $settings, $args ) {
+		public function add_restriction_attributes( $settings, $block_name ) {
 			$restricted_blocks = UM()->options()->get( 'restricted_blocks' );
 			if ( empty( $restricted_blocks ) ) {
 				return $settings;
+			}
+
+			if ( ! isset( $settings['attributes'] ) || ! is_array( $settings['attributes'] ) ) {
+				$settings['attributes'] = array();
 			}
 
 			if ( empty( $settings['attributes']['um_is_restrict'] ) ) {
@@ -44,7 +55,7 @@ if ( ! class_exists( 'um\core\Blocks' ) ) {
 			if ( empty( $settings['attributes']['um_who_access'] ) ) {
 				$settings['attributes']['um_who_access'] = array(
 					'type'    => 'string',
-					'default' => 0,
+					'default' => '0',
 				);
 			}
 			if ( empty( $settings['attributes']['um_roles_access'] ) ) {
@@ -57,7 +68,7 @@ if ( ! class_exists( 'um\core\Blocks' ) ) {
 			if ( empty( $settings['attributes']['um_message_type'] ) ) {
 				$settings['attributes']['um_message_type'] = array(
 					'type'    => 'string',
-					'default' => 0,
+					'default' => '0',
 				);
 			}
 			if ( empty( $settings['attributes']['um_message_content'] ) ) {

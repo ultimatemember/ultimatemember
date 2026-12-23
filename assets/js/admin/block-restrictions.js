@@ -9,13 +9,10 @@ function um_admin_blocks_custom_fields( um_condition_fields, props ) {
 	return wp.hooks.applyFilters( 'um_admin_blocks_custom_fields', [], um_condition_fields, props );
 }
 function um_add_restriction_attributes( settings, name ) {
-	// Some blocks have a strict attribute scheme.
-	// They reject any attributes that were not originally defined in them.
-	// When the editor tries to render such a block, the server sees an unfamiliar
-	// attribute um_is_restrict and returns a 400 error, prohibiting "foreign" properties.
-	let excludedPrefixes = [
-		'llms/'
-	];
+	// UM restriction attributes are added to every server-side block type schema in PHP
+	// (`register_block_type_args`), so the REST block-renderer accepts them for 3rd-party blocks too.
+	// Exclude blocks that validate their attributes in a custom way and reject "foreign" properties.
+	let excludedPrefixes = [];
 	excludedPrefixes = wp.hooks.applyFilters( 'um_admin_blocks_prefixes_excluded', excludedPrefixes, settings, name );
 
 	// Check the blocklist of prefixes.
