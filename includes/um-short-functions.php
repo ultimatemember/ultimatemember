@@ -1478,10 +1478,16 @@ function um_can_view_field( $data ) {
 	if ( isset( $data['public'] ) && 'register' !== UM()->fields()->set_mode ) {
 
 		$can_edit           = false;
+		$is_owner           = false;
 		$current_user_roles = array();
 		if ( is_user_logged_in() ) {
 
 			$can_edit = UM()->common()->users()->can_current_user_edit_user( um_user( 'ID' ) );
+
+			// `um_is_user_himself()` is true for any user when there is no requested user (e.g. the file download route or
+			// the member directory cards), so the user whose data is displayed must be checked as well.
+			$displayed_user = absint( um_user( 'ID' ) );
+			$is_owner       = um_is_user_himself() && ( empty( $displayed_user ) || get_current_user_id() === $displayed_user );
 
 			$previous_user = um_user( 'ID' );
 			um_fetch_user( get_current_user_id() );
@@ -1501,7 +1507,7 @@ function um_can_view_field( $data ) {
 			case '-1': // Only visible to profile owner and users who can edit other member accounts
 				if ( ! is_user_logged_in() ) {
 					$can_view = false;
-				} elseif ( ! um_is_user_himself() && ! $can_edit ) {
+				} elseif ( ! $is_owner && ! $can_edit ) {
 					$can_view = false;
 				}
 				break;
@@ -1515,7 +1521,7 @@ function um_can_view_field( $data ) {
 			case '-3': // Only visible to profile owner and specific roles
 				if ( ! is_user_logged_in() ) {
 					$can_view = false;
-				} elseif ( ! um_is_user_himself() && ! empty( $data['roles'] ) && count( array_intersect( $current_user_roles, $data['roles'] ) ) <= 0 ) {
+				} elseif ( ! $is_owner && ! empty( $data['roles'] ) && count( array_intersect( $current_user_roles, $data['roles'] ) ) <= 0 ) {
 					$can_view = false;
 				}
 				break;
