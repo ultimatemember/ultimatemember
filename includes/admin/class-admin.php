@@ -1803,9 +1803,7 @@ if ( ! class_exists( 'um\admin\Admin' ) ) {
 		 * Clear all users cache.
 		 */
 		public function user_cache() {
-			global $wpdb;
-
-			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'um_cache_userdata_%'" );
+			UM()->user()->remove_cache_all_users();
 
 			$url = add_query_arg(
 				array(
