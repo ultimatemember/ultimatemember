@@ -791,28 +791,11 @@ function um_registration_save_files( $user_id, $args, $form_data ) {
 				continue;
 			}
 
+			// Creates new file's thumbnails.
 			if ( 'profile_photo' === $key ) {
-				$image = wp_get_image_editor( $new_filepath ); // Return an implementation that extends WP_Image_Editor
-				if ( ! is_wp_error( $image ) ) {
-					// Creates new file's thumbnails.
-					$sizes_array = array();
-					$all_sizes   = UM()->options()->get( 'photo_thumb_sizes' );
-					foreach ( $all_sizes as $size ) {
-						$sizes_array[] = array( 'width' => $size );
-					}
-					$image->multi_resize( $sizes_array );
-				}
+				UM()->files()->create_photo_thumbnails( $new_filepath, UM()->options()->get( 'photo_thumb_sizes' ) );
 			} elseif ( 'cover_photo' === $key ) {
-				$image = wp_get_image_editor( $new_filepath ); // Return an implementation that extends WP_Image_Editor
-				if ( ! is_wp_error( $image ) ) {
-					// Creates new file's thumbnails.
-					$sizes_array = array();
-					$all_sizes   = UM()->options()->get( 'cover_thumb_sizes' );
-					foreach ( $all_sizes as $size ) {
-						$sizes_array[] = array( 'width' => $size );
-					}
-					$image->multi_resize( $sizes_array );
-				}
+				UM()->files()->create_photo_thumbnails( $new_filepath, UM()->options()->get( 'cover_thumb_sizes' ) );
 			}
 
 			$user_meta_submitted[ $key ] = $filename;
