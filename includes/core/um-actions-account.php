@@ -731,11 +731,11 @@ function um_after_account_privacy( $args ) {
 				<div class="um-field-area">
 					<?php if ( UM()->options()->get( 'toggle_password' ) ) { ?>
 						<div class="um-field-area-password">
-							<input id="um-export-data" type="password" placeholder="<?php esc_attr_e( 'Password', 'ultimate-member' ); ?>">
+							<input id="um-export-data" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="<?php esc_attr_e( 'Password', 'ultimate-member' ); ?>">
 							<span class="um-toggle-password"><i class="um-icon-eye"></i></span>
 						</div>
 					<?php } else { ?>
-						<input id="um-export-data" type="password" placeholder="<?php esc_attr_e( 'Password', 'ultimate-member' ); ?>">
+						<input id="um-export-data" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="<?php esc_attr_e( 'Password', 'ultimate-member' ); ?>">
 					<?php } ?>
 					<div class="um-field-error um-export-data">
 						<span class="um-field-arrow"><i class="um-faicon-caret-up"></i></span><?php esc_html_e( 'You must enter a password', 'ultimate-member' ); ?>
@@ -821,11 +821,11 @@ function um_after_account_privacy( $args ) {
 				<div class="um-field-area">
 					<?php if ( UM()->options()->get( 'toggle_password' ) ) { ?>
 						<div class="um-field-area-password">
-							<input id="um-erase-data" type="password" placeholder="<?php esc_attr_e( 'Password', 'ultimate-member' ); ?>">
+							<input id="um-erase-data" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="<?php esc_attr_e( 'Password', 'ultimate-member' ); ?>">
 							<span class="um-toggle-password"><i class="um-icon-eye"></i></span>
 						</div>
 					<?php } else { ?>
-						<input id="um-erase-data" type="password" placeholder="<?php esc_attr_e( 'Password', 'ultimate-member' ); ?>">
+						<input id="um-erase-data" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="<?php esc_attr_e( 'Password', 'ultimate-member' ); ?>">
 					<?php } ?>
 					<div class="um-field-error um-erase-data">
 						<span class="um-field-arrow"><i class="um-faicon-caret-up"></i></span><?php esc_html_e( 'You must enter a password', 'ultimate-member' ); ?>
