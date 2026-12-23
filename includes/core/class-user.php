@@ -1150,6 +1150,13 @@ if ( ! class_exists( 'um\core\User' ) ) {
 		function remove_cache_all_users() {
 			global $wpdb;
 			$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'um_cache_userdata_%'" );
+
+			// The direct SQL query above doesn't remove these options from the object cache.
+			if ( wp_cache_supports( 'flush_group' ) ) {
+				wp_cache_flush_group( 'options' );
+			} else {
+				wp_cache_flush();
+			}
 		}
 
 

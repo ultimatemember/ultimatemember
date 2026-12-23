@@ -54,11 +54,9 @@ class UM_User_ProfileCacheTest extends UM_UnitTestCase {
 
 	/**
 	 * Saving a role in wp-admin (role-edit.php) calls remove_cache_all_users(). It deletes the
-	 * `um_cache_userdata_*` options with a direct SQL query and doesn't touch the object cache, so
-	 * get_option() keeps returning the old profiles. On sites with a persistent object cache (Redis,
-	 * Memcached) users keep their old role permissions until the cache expires.
-	 *
-	 * @group known-bug
+	 * `um_cache_userdata_*` options with a direct SQL query, so the object cache has to be cleared too.
+	 * Otherwise get_option() keeps returning the old profiles on sites with a persistent object cache
+	 * (Redis, Memcached).
 	 */
 	public function test_remove_cache_all_users_also_clears_the_object_cache() {
 		um_fetch_user( $this->user_id );
@@ -71,8 +69,6 @@ class UM_User_ProfileCacheTest extends UM_UnitTestCase {
 
 	/**
 	 * Role setting changes reach users whose profile was cached before the change.
-	 *
-	 * @group known-bug
 	 */
 	public function test_role_setting_change_applies_to_cached_profiles() {
 		um_fetch_user( $this->user_id );
@@ -86,5 +82,18 @@ class UM_User_ProfileCacheTest extends UM_UnitTestCase {
 
 		um_fetch_user( $this->user_id );
 		$this->assertSame( 0, (int) um_user( 'can_delete_profile' ) );
+	}
+
+	/**
+	 * "Clear cache of %s users" in wp-admin > Ultimate Member > Dashboard.
+	 */
+	public function test_dashboard_clear_cache_action_also_clears_the_object_cache() {
+		um_fetch_user( $this->user_id );
+		$this->assertNotEmpty( UM()->user()->get_cached_data( $this->user_id ), 'Precondition: the profile is cached.' );
+
+		$location = $this->capture_redirect( array( UM()->admin(), 'user_cache' ) );
+
+		$this->assertStringContainsString( 'update=um_cleared_cache', $location );
+		$this->assertSame( '', UM()->user()->get_cached_data( $this->user_id ) );
 	}
 }

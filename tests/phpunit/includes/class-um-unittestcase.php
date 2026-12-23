@@ -165,13 +165,6 @@ abstract class UM_UnitTestCase extends WP_UnitTestCase {
 	protected function reload_roles() {
 		wp_roles()->for_site();
 		UM()->user()->remove_cache_all_users();
-		// remove_cache_all_users() deletes the `um_cache_userdata_*` options with a direct SQL query, so
-		// the object cache still returns them (see UM_User_ProfileCacheTest). Drop the cached options.
-		if ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
-			wp_cache_flush_group( 'options' );
-		} else {
-			wp_cache_flush();
-		}
 		um_reset_user_clean();
 	}
 
