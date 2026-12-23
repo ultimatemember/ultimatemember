@@ -717,8 +717,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 			list( $src_x, $src_y, $src_w, $src_h ) = $crop;
 			$image->crop( $src_x, $src_y, $src_w, $src_h );
 
-			$quality = (int) UM()->options()->get( 'image_compression' );
-			$max_w   = (int) UM()->options()->get( 'image_max_width' );
+			$max_w = (int) UM()->options()->get( 'image_max_width' );
 
 			// Resize
 			$dimensions = $image->get_size();
@@ -726,8 +725,9 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				$image->resize( $max_w, null );
 			}
 
-			// Quality
-			if ( 100 !== $quality && $image->get_quality() > $quality ) {
+			// Quality. After the resize, because resize() resets the quality to the WordPress default.
+			$quality = $this->get_image_quality();
+			if ( null !== $quality ) {
 				$image->set_quality( $quality );
 			}
 
@@ -748,20 +748,13 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 					wp_send_json_error( sprintf( __( 'Unable to move `%s` file.', 'ultimate-member' ), $field_id ) );
 				}
 
-				$image = wp_get_image_editor( $new_filepath ); // Return an implementation that extends WP_Image_Editor
-				if ( ! is_wp_error( $image ) ) {
-					// Creates new file's thumbnails.
-					$sizes_array = array();
-					if ( 'profile_photo' === $field_id ) {
-						$all_sizes = UM()->options()->get( 'photo_thumb_sizes' );
+				// Creates new file's thumbnails.
+				if ( 'profile_photo' === $field_id ) {
+					if ( false !== $this->create_photo_thumbnails( $new_filepath, UM()->options()->get( 'photo_thumb_sizes' ) ) ) {
 						delete_user_meta( $user_id, 'synced_profile_photo' );
-					} else {
-						$all_sizes = UM()->options()->get( 'cover_thumb_sizes' );
 					}
-					foreach ( $all_sizes as $size ) {
-						$sizes_array[] = array( 'width' => $size );
-					}
-					$image->multi_resize( $sizes_array );
+				} else {
+					$this->create_photo_thumbnails( $new_filepath, UM()->options()->get( 'cover_thumb_sizes' ) );
 				}
 
 				update_user_meta( $user_id, $field_id, $filename );
@@ -1907,6 +1900,65 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 			}
 
 			return $sizes;
+		}
+
+		/**
+		 * Get the "Image Quality" setting (Settings > General > Uploads) for the uploaded photos and their thumbnails.
+		 *
+		 * @since 2.15.0
+		 *
+		 * @return int|null Quality from 1 to 100. Null if the setting is empty or out of range: the image editor keeps
+		 *                  the WordPress default then.
+		 */
+		public function get_image_quality() {
+			$quality = absint( UM()->options()->get( 'image_compression' ) );
+			if ( $quality < 1 || $quality > 100 ) {
+				return null;
+			}
+
+			return $quality;
+		}
+
+		/**
+		 * Create the thumbnails of a profile or cover photo at the "Image Quality" setting.
+		 *
+		 * WP_Image_Editor::resize() resets the quality to the filtered default for each size (WordPress 6.8+), so a
+		 * WP_Image_Editor::set_quality() call doesn't reach the thumbnails. The setting is passed through the
+		 * `wp_editor_set_quality` filter while the thumbnails are created. For JPEG images, a `jpeg_quality` filter
+		 * of the site still applies after it.
+		 *
+		 * @since 2.15.0
+		 *
+		 * @param string $file_path Absolute path of the photo. The thumbnails are saved next to it.
+		 * @param int[]  $widths    Thumbnail widths in px, e.g. the `photo_thumb_sizes` or `cover_thumb_sizes` setting.
+		 *
+		 * @return array|false Data of the created thumbnails, see WP_Image_Editor::multi_resize(). False if the photo
+		 *                     can't be opened.
+		 */
+		public function create_photo_thumbnails( $file_path, $widths ) {
+			$image = wp_get_image_editor( $file_path );
+			if ( is_wp_error( $image ) ) {
+				return false;
+			}
+
+			$sizes = array();
+			foreach ( (array) $widths as $width ) {
+				$sizes[] = array( 'width' => $width );
+			}
+
+			$quality = $this->get_image_quality();
+			if ( null === $quality ) {
+				return $image->multi_resize( $sizes );
+			}
+
+			$set_quality = static function () use ( $quality ) {
+				return $quality;
+			};
+			add_filter( 'wp_editor_set_quality', $set_quality );
+			$thumbnails = $image->multi_resize( $sizes );
+			remove_filter( 'wp_editor_set_quality', $set_quality );
+
+			return $thumbnails;
 		}
 
 		/**

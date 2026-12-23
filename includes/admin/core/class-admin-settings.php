@@ -1468,7 +1468,7 @@ if ( ! class_exists( 'um\admin\core\Admin_Settings' ) ) {
 												'type'  => 'text',
 												'size'  => 'small',
 												'label' => __( 'Image Quality', 'ultimate-member' ),
-												'description' => __( 'Quality is used to determine quality of image uploads, and ranges from 0 (worst quality, smaller file) to 100 (best quality, biggest file). The default range is 60.', 'ultimate-member' ),
+												'description' => __( 'Quality is used to determine quality of image uploads, and ranges from 1 (worst quality, smaller file) to 100 (best quality, biggest file). The default range is 60.', 'ultimate-member' ),
 											),
 											array(
 												'id'    => 'image_max_width',

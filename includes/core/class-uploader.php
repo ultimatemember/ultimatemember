@@ -917,7 +917,6 @@ if ( ! class_exists( 'um\core\Uploader' ) ) {
 			$image = wp_get_image_editor( $image_path );
 
 			if ( ! is_wp_error( $image ) ) {
-				$quality = (int) UM()->options()->get( 'image_compression' );
 				$max_w = (int) UM()->options()->get( 'image_max_width' );
 
 				// Crop
@@ -940,8 +939,9 @@ if ( ! class_exists( 'um\core\Uploader' ) ) {
 					$image->resize( $max_w, null );
 				}
 
-				// Quality
-				if ( $image->get_quality() > $quality ) {
+				// Quality. After the resize, because resize() resets the quality to the WordPress default.
+				$quality = UM()->files()->get_image_quality();
+				if ( null !== $quality ) {
 					$image->set_quality( $quality );
 				}
 

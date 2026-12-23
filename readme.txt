@@ -228,6 +228,7 @@ IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSI
 * Fixed: Guest cookie is flushed with the root path after login.
 * Fixed: Removing an image uploaded to a field without cropping.
 * Fixed: Pending emails of a deactivated extension were sent without the content.
+* Fixed: "Image Quality" setting was ignored above 82 and wasn't used for the profile and cover photo thumbnails. The photo and all its thumbnails use the setting from 1 to 100; an empty or out of range value keeps the WordPress default. Added `UM()->files()->get_image_quality()` and `UM()->files()->create_photo_thumbnails()` methods.
 * Fixed: "Check upload protection again" returned the previous result for 2 minutes after a check.
 * Fixed: Cached users counts by status and the pending users counter near wp-admin > Users were reset to 1 when the cache was missing and a user got the account status. Now the missing counter is recalculated by the query on the next request, including the users added via the `um_admin_pending_queue_filter` filter (e.g. Verified Users requests).
 
