@@ -2017,8 +2017,9 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 				$content_routes[] = rest_get_route_for_taxonomy_items( $taxonomy );
 			}
 
-			// WordPress matches the REST API routes case-insensitively.
-			$route = trailingslashit( strtolower( $route ) );
+			// WordPress matches the REST API routes case-insensitively and with the `$` regex anchor, which also matches
+			// before a trailing newline.
+			$route = trailingslashit( strtolower( rtrim( $route, "\n" ) ) );
 			foreach ( array_unique( array_filter( $content_routes ) ) as $content_route ) {
 				if ( 0 === strpos( $route, trailingslashit( strtolower( $content_route ) ) ) ) {
 					return true;

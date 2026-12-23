@@ -153,6 +153,35 @@ class UM_Access_RestGlobalAccessTest extends UM_UnitTestCase {
 		$this->assertSame( 401, $this->serve( '/oembed/1.0/embed', 'GET', array( 'url' => get_permalink( $this->post_id ) ) )->get_status() );
 	}
 
+	/**
+	 * WordPress matches the routes with the `$` regex anchor, which also matches before a trailing newline.
+	 *
+	 * @dataProvider data_routes_with_trailing_newline
+	 *
+	 * @param string $route Route.
+	 */
+	public function test_trailing_newline_does_not_bypass_the_restriction( $route ) {
+		$this->act_as( 0 );
+
+		$response = $this->serve( $route . "\n", 'GET', array( 'url' => get_permalink( $this->post_id ) ) );
+
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 'um_rest_site_restricted', $response->get_data()['code'] );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public static function data_routes_with_trailing_newline() {
+		return array(
+			'oEmbed'                => array( '/oembed/1.0/embed' ),
+			'posts'                 => array( '/wp/v2/posts' ),
+			'single post'           => array( '/wp/v2/posts/{post}' ),
+			'namespace index'       => array( '/wp/v2' ),
+			'custom REST namespace' => array( '/umt/v1/books' ),
+		);
+	}
+
 	public function test_batch_requests_are_restricted_for_guests() {
 		$this->act_as( 0 );
 
