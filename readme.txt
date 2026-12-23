@@ -6,7 +6,7 @@ Tags: community, member, membership, user-profile, user-registration
 Requires PHP: 7.0
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 2.14.3
+Stable tag: 2.14.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.txt
 
@@ -167,6 +167,19 @@ No specific extensions are needed. But we highly recommended keep active these P
 
 IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSION 2.6.7 PATCHES SECURITY PRIVILEGE ESCALATION VULNERABILITY. PLEASE SEE [THIS ARTICLE](https://docs.ultimatemember.com/article/1866-security-incident-update-and-recommended-actions) FOR MORE INFORMATION
 
+= 2.14.4 2026-12-23 =
+
+**Enhancements**
+
+* Added: Filter hook `um_rest_global_access_is_restricted` for changing which REST API requests are restricted by the "Global Site Access" setting.
+
+**Bugfixes**
+
+* Fixed: Security issue related to Stored Cross-Site Scripting via the `data-element` and `data-parent` attributes of the dropdown menus. The attribute values are used only as selectors and are never parsed as HTML. (Reported via Patchstack).
+* Fixed: CVE-2026-157105 security issue. The "Global Site Access" restriction for not logged-in users is applied to the REST API routes with the site content. (Reported by Joshua Martinelle, Tenable).
+* Fixed: CVE-2026-157106 security issue. Files uploaded to the owner-only profile fields can't be downloaded by other members, and these fields aren't displayed to them in the member directories. (Reported by Joshua Martinelle, Tenable).
+* Fixed: Profile dropdown menus (`.um-dropdown`) are handled only inside the Ultimate Member containers (`.um`), and an invalid selector in one menu no longer breaks other menus on the page.
+
 = 2.14.3 2026-11-25 =
 
 **Enhancements**
@@ -306,6 +319,9 @@ IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSI
 [See changelog for all versions](https://plugins.svn.wordpress.org/ultimate-member/trunk/changelog.txt).
 
 == Upgrade Notice ==
+
+= 2.14.4 =
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.14.3 =
 This version fixes a security-related bug. Upgrade immediately.
