@@ -30,7 +30,7 @@ if ( ! class_exists( 'um\core\Logout' ) ) {
 		/**
 		 * Check whether the URL points to the Logout page.
 		 *
-		 * @since 2.14.4
+		 * @since 2.15.0
 		 *
 		 * @param string $url URL.
 		 *
@@ -69,7 +69,7 @@ if ( ! class_exists( 'um\core\Logout' ) ) {
 		/**
 		 * Add the logout nonce to a URL of the Logout page, so the user is logged out without confirmation.
 		 *
-		 * @since 2.14.4
+		 * @since 2.15.0
 		 *
 		 * @param string $url URL.
 		 *
@@ -86,7 +86,7 @@ if ( ! class_exists( 'um\core\Logout' ) ) {
 		/**
 		 * Classic menus: add the logout nonce to the links of the Logout page.
 		 *
-		 * @since 2.14.4
+		 * @since 2.15.0
 		 *
 		 * @param array    $atts Link attributes.
 		 * @param \WP_Post $item Menu item.
@@ -103,7 +103,7 @@ if ( ! class_exists( 'um\core\Logout' ) ) {
 		/**
 		 * Navigation block: add the logout nonce to the links of the Logout page.
 		 *
-		 * @since 2.14.4
+		 * @since 2.15.0
 		 *
 		 * @param array $parsed_block Parsed block.
 		 *
@@ -124,7 +124,7 @@ if ( ! class_exists( 'um\core\Logout' ) ) {
 		/**
 		 * Verify the logout nonce of the current request.
 		 *
-		 * @since 2.14.4
+		 * @since 2.15.0
 		 *
 		 * @return bool
 		 */
@@ -139,7 +139,7 @@ if ( ! class_exists( 'um\core\Logout' ) ) {
 			 *
 			 * @return {bool} Whether to verify the nonce.
 			 *
-			 * @since 2.14.4
+			 * @since 2.15.0
 			 * @hook um_logout_allow_nonce_verification
 			 *
 			 * @example <caption>Log out without the nonce verification (not recommended).</caption>
@@ -157,7 +157,7 @@ if ( ! class_exists( 'um\core\Logout' ) ) {
 		/**
 		 * Ask the user to confirm the logout (request without a valid nonce).
 		 *
-		 * @since 2.14.4
+		 * @since 2.15.0
 		 */
 		private function confirm_logout() {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The nonce is verified on the confirmed request.

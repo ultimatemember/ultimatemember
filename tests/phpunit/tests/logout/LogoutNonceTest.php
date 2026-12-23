@@ -1,6 +1,6 @@
 <?php
 /**
- * Logout page nonce (2.14.4): visiting the Logout page logs the user out only with a valid
+ * Logout page nonce (2.15.0): visiting the Logout page logs the user out only with a valid
  * `log-out` nonce; without it the user is asked to confirm. Logout links built by UM and menu links
  * to the Logout page carry the nonce.
  *

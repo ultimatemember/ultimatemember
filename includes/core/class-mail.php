@@ -158,11 +158,16 @@ if ( ! class_exists( 'um\core\Mail' ) ) {
 		}
 
 		/**
-		 * @param $slug
-		 * @param $args
-		 * @return bool|string
+		 * Get the full path to the email template file. The file may not exist.
+		 *
+		 * @since 2.15.0
+		 *
+		 * @param string $slug Email template slug.
+		 * @param array  $args Email template settings.
+		 *
+		 * @return string
 		 */
-		public function get_email_template( $slug, $args = array() ) {
+		public function get_email_template_path( $slug, $args = array() ) {
 			$located = $this->locate_template( $slug );
 
 			/**
@@ -184,7 +189,16 @@ if ( ! class_exists( 'um\core\Mail' ) ) {
 			 * }
 			 * add_filter( 'um_email_template_path', 'my_email_template_path', 10, 3 );
 			 */
-			$located = apply_filters( 'um_email_template_path', $located, $slug, $args );
+			return apply_filters( 'um_email_template_path', $located, $slug, $args );
+		}
+
+		/**
+		 * @param $slug
+		 * @param $args
+		 * @return bool|string
+		 */
+		public function get_email_template( $slug, $args = array() ) {
+			$located = $this->get_email_template_path( $slug, $args );
 
 			if ( ! file_exists( $located ) ) {
 				_doing_it_wrong( __FUNCTION__, sprintf( '<code>%s</code> does not exist.', $located ), '2.1' );
