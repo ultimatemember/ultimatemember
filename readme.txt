@@ -169,9 +169,15 @@ IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSI
 
 = 2.14.4 2026-12-23 =
 
+**Enhancements**
+
+* Added: Filter hook `um_rest_global_access_is_restricted` for changing which REST API requests are restricted by the "Global Site Access" setting.
+
 **Bugfixes**
 
 * Fixed: Security issue related to Stored Cross-Site Scripting via the `data-element` and `data-parent` attributes of the dropdown menus. The attribute values are used only as selectors and are never parsed as HTML. (Reported via Patchstack).
+* Fixed: CVE-2026-157105 security issue. The "Global Site Access" restriction for not logged-in users is applied to the REST API routes with the site content. (Reported by Joshua Martinelle, Tenable).
+* Fixed: CVE-2026-157106 security issue. Files uploaded to the owner-only profile fields can't be downloaded by other members, and these fields aren't displayed to them in the member directories. (Reported by Joshua Martinelle, Tenable).
 * Fixed: Profile dropdown menus (`.um-dropdown`) are handled only inside the Ultimate Member containers (`.um`), and an invalid selector in one menu no longer breaks other menus on the page.
 
 = 2.14.3 2026-11-25 =
