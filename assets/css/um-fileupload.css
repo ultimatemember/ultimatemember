@@ -174,9 +174,8 @@ div.um-modal .ajax-upload-dragdrop span.help {
 }
 
 /*
-	- upload button
+	upload button
 */
-
 div.um-modal .upload {
 	cursor: pointer !important;
 	line-height: 34px !important;
@@ -193,9 +192,14 @@ div.um-modal .upload {
 	box-sizing: border-box;
 	transition: 0.2s;
 }
-  
+
 div.um-modal .upload:hover {
 	background: #44b0ec;
 }
 
 .um-modal input[type="file"]::-webkit-file-upload-button { cursor: pointer }
+
+div.um-modal .upload [id^="ajax-upload-id"] {
+	width: 100% !important;
+	height: auto !important;
+}

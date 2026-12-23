@@ -74,6 +74,11 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				return $value;
 			}
 
+			// Don't show the status actions that the current user can't do for this user (e.g. subsite administrators on multisite).
+			if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
+				return $value;
+			}
+
 			$row_actions = array();
 			if ( UM()->common()->users()->can_be_approved( $user_id ) ) {
 				$url = add_query_arg(
@@ -307,15 +312,9 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 		 * @return array
 		 */
 		public function add_bulk_actions( $actions ) {
-			$rolename = UM()->roles()->get_priority_user_role( get_current_user_id() );
-			$role     = get_role( $rolename );
-
-			if ( null === $role ) {
-				return $actions;
-			}
-
-			// Add Ultimate Member bulk actions only when the current user has 'edit_users' capability.
-			if ( ! current_user_can( 'edit_users' ) && ! $role->has_cap( 'edit_users' ) ) {
+			// Add Ultimate Member bulk actions only when the current user can change account statuses. It also covers
+			// Super Admins on sites where they have no role and subsite administrators on multisite.
+			if ( ! UM()->common()->users()->can_current_user_moderate_users() ) {
 				return $actions;
 			}
 
@@ -394,15 +393,9 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 			// need to handle there additional nonce field because WordPress native _wpnonce field isn't visible on the users.php screen then custom actions
 			check_admin_referer( 'um-bulk-users', '_um_wpnonce' );
 
-			$rolename = UM()->roles()->get_priority_user_role( get_current_user_id() );
-			$role     = get_role( $rolename );
-
-			if ( null === $role ) {
-				return $sendback;
-			}
-
-			// Make Ultimate Member bulk actions only when the current user has 'edit_users' capability.
-			if ( ! current_user_can( 'edit_users' ) && ! $role->has_cap( 'edit_users' ) ) {
+			// Make Ultimate Member bulk actions only when the current user can change account statuses. Each user is
+			// checked below with `can_current_user_moderate_user()`.
+			if ( ! UM()->common()->users()->can_current_user_moderate_users() ) {
 				wp_die( esc_html__( 'You do not have enough permissions to do that.', 'ultimate-member' ) );
 			}
 
@@ -413,6 +406,9 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_approve_membership':
 					$approved_count = 0;
 					foreach ( $users as $user_id ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
+							continue;
+						}
 						$res = UM()->common()->users()->approve( $user_id );
 						if ( $res ) {
 							++$approved_count;
@@ -431,6 +427,10 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_reactivate':
 					$reactivated_count = 0;
 					foreach ( $users as $user_id ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
+							continue;
+						}
+
 						$res = UM()->common()->users()->reactivate( $user_id );
 						if ( $res ) {
 							++$reactivated_count;
@@ -449,6 +449,10 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_reject_membership':
 					$rejected_count = 0;
 					foreach ( $users as $user_id ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
+							continue;
+						}
+
 						$res = UM()->common()->users()->reject( $user_id );
 						if ( $res ) {
 							++$rejected_count;
@@ -467,6 +471,10 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_deactivate':
 					$deactivated_count = 0;
 					foreach ( $users as $user_id ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
+							continue;
+						}
+
 						$res = UM()->common()->users()->deactivate( $user_id );
 						if ( $res ) {
 							++$deactivated_count;
@@ -485,6 +493,10 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_put_as_pending':
 					$pending_count = 0;
 					foreach ( $users as $user_id ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
+							continue;
+						}
+
 						$res = UM()->common()->users()->set_as_pending( $user_id );
 						if ( $res ) {
 							++$pending_count;
@@ -503,6 +515,10 @@ if ( ! class_exists( 'um\admin\Users_Columns' ) ) {
 				case 'um_resend_activation':
 					$email_pending_count = 0;
 					foreach ( $users as $user_id ) {
+						if ( ! UM()->common()->users()->can_current_user_moderate_user( $user_id ) ) {
+							continue;
+						}
+
 						$res = UM()->common()->users()->send_activation( $user_id, true );
 						if ( $res ) {
 							++$email_pending_count;
