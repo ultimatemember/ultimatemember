@@ -33,12 +33,12 @@ if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
 		if ( $count_posts > 10 ) {
 			?>
 			<div class="um-load-items">
-				<a href="javascript:void(0);" class="um-ajax-paginate um-button" data-hook="um_load_posts"
+				<button type="button" class="um-ajax-paginate um-button" data-hook="um_load_posts"
 					data-author="<?php echo esc_attr( um_get_requested_user() ); ?>" data-page="1"
 					data-pages="<?php echo esc_attr( ceil( $count_posts / 10 ) ); ?>"
 					data-nonce="<?php echo esc_attr( wp_create_nonce( 'um-ajax-paginate-um_load_posts' . um_get_requested_user() ) ); ?>">
 					<?php esc_html_e( 'load more posts', 'ultimate-member' ); ?>
-				</a>
+				</button>
 			</div>
 			<?php
 		}

@@ -39,7 +39,7 @@ UM.dropdown = {
 	hide: function (menu) {
 
 		var $menu = jQuery(menu);
-		$menu.parents('div').find('a').removeClass('active');
+		$menu.parents('div').find('a, button').removeClass('active');
 		$menu.hide();
 
 	},
@@ -50,7 +50,7 @@ UM.dropdown = {
 	hideAll: function () {
 
 		var $menu = jQuery('.um-dropdown');
-		$menu.parents('div').find('a').removeClass('active');
+		$menu.parents('div').find('a, button').removeClass('active');
 		$menu.hide();
 
 	},
@@ -71,7 +71,7 @@ UM.dropdown = {
 
 		var $element = UM.dropdown.query(element);
 		if ( ! $element.length ) {
-			$element = $menu.siblings('a').length ? $menu.siblings('a').first() : $menu.parent();
+			$element = $menu.siblings('a, button').length ? $menu.siblings('a, button').first() : $menu.parent();
 		}
 		$element.addClass('um-trigger-menu-on-' + trigger);
 
