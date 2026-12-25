@@ -313,13 +313,19 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 								// $join_alias is pre-escaped.
 								$this->joins[] = "LEFT JOIN {$wpdb->prefix}um_metadata {$join_alias} ON {$join_alias}.user_id = u.ID";
 
-								$value   = trim( stripslashes( $value ) );
-								$compare = apply_filters( 'um_members_directory_filter_text', '=', $field );
+								$value = trim( stripslashes( $value ) );
+
+								/** This filter is documented in includes/core/class-member-directory.php */
+								$compare = apply_filters( 'um_members_directory_filter_text', $is_default ? '=' : 'LIKE', $field, $is_default );
 								$compare = esc_sql( $compare );
-								$value   = apply_filters( 'um_members_directory_filter_text_meta_value', $value, $field );
+
+								$where_value = $value;
+								if ( false !== stripos( $compare, 'LIKE' ) ) {
+									$where_value = '%' . $wpdb->esc_like( $value ) . '%';
+								}
 
 								// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $join_alias and $compare variables are pre-escaped.
-								$this->where_clauses[] = $wpdb->prepare( "{$join_alias}.um_key = %s AND {$join_alias}.um_value {$compare} %s", $field, $value );
+								$this->where_clauses[] = $wpdb->prepare( "{$join_alias}.um_key = %s AND {$join_alias}.um_value {$compare} %s", $field, $where_value );
 
 								if ( ! $is_default ) {
 									$this->custom_filters_in_query[ $field ] = $value;
@@ -593,7 +599,12 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 		 * Main Query function for getting members via AJAX
 		 */
 		public function ajax_get_members() {
-			UM()->check_ajax_nonce();
+			if ( empty( $_POST['directory_id'] ) ) {
+				wp_send_json_error( __( 'Wrong member directory data', 'ultimate-member' ) );
+			}
+			$unique_hash = sanitize_text_field( $_POST['directory_id'] );
+
+			check_ajax_referer( 'um-directory-' . $unique_hash );
 
 			if ( UM()->is_rate_limited( 'member_directory' ) ) {
 				wp_send_json_error( __( 'Too many requests', 'ultimate-member' ) );
@@ -602,16 +613,11 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 			global $wpdb;
 
 			$blog_id = get_current_blog_id();
-			// phpcs:disable WordPress.Security.NonceVerification -- verified via `UM()->check_ajax_nonce();`.
-			if ( empty( $_POST['directory_id'] ) ) {
-				wp_send_json_error( __( 'Wrong member directory data', 'ultimate-member' ) );
-			}
 
-			$directory_id = $this->get_directory_by_hash( sanitize_key( $_POST['directory_id'] ) );
+			$directory_id = $this->get_directory_by_hash( $unique_hash );
 			if ( empty( $directory_id ) ) {
 				wp_send_json_error( __( 'Wrong member directory data', 'ultimate-member' ) );
 			}
-			// phpcs:enable WordPress.Security.NonceVerification -- verified via `UM()->check_ajax_nonce();`.
 
 			if ( ! $this->can_view_directory( $directory_id ) ) {
 				wp_send_json_error( __( 'You cannot see this member directory', 'ultimate-member' ) );
@@ -628,7 +634,7 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 			$wpdb->query( 'SET SQL_BIG_SELECTS=1' );
 
 			if ( ! empty( $directory_data['show_these_users'] ) ) {
-				$show_these_users = maybe_unserialize( $directory_data['show_these_users'] );
+				$show_these_users = um_maybe_unserialize( $directory_data['show_these_users'] );
 
 				if ( is_array( $show_these_users ) && ! empty( $show_these_users ) ) {
 					$users_array = array();
@@ -645,7 +651,7 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 			}
 
 			if ( ! empty( $directory_data['exclude_these_users'] ) ) {
-				$exclude_these_users = maybe_unserialize( $directory_data['exclude_these_users'] );
+				$exclude_these_users = um_maybe_unserialize( $directory_data['exclude_these_users'] );
 
 				if ( is_array( $exclude_these_users ) && ! empty( $exclude_these_users ) ) {
 					$users_array = array();
@@ -701,14 +707,14 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 					$this->roles_in_query = true;
 				}
 
-				$this->roles = array_merge( $this->roles, maybe_unserialize( $view_roles ) );
+				$this->roles = array_merge( $this->roles, um_maybe_unserialize( $view_roles ) );
 			}
 
 			if ( ! empty( $directory_data['roles'] ) ) {
 				if ( ! empty( $this->roles ) ) {
-					$this->roles = array_intersect( $this->roles, maybe_unserialize( $directory_data['roles'] ) );
+					$this->roles = array_intersect( $this->roles, um_maybe_unserialize( $directory_data['roles'] ) );
 				} else {
-					$this->roles = array_merge( $this->roles, maybe_unserialize( $directory_data['roles'] ) );
+					$this->roles = array_merge( $this->roles, um_maybe_unserialize( $directory_data['roles'] ) );
 				}
 
 				$this->roles_in_query = true;
@@ -741,10 +747,8 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 				}
 			}
 
-			// phpcs:disable WordPress.Security.NonceVerification -- verified via `UM()->check_ajax_nonce();`.
 			if ( ! empty( $_POST['search'] ) ) {
 				$search_line = $this->prepare_search( $_POST['search'] );
-				// phpcs:enable WordPress.Security.NonceVerification -- verified via `UM()->check_ajax_nonce();`.
 				if ( ! empty( $search_line ) ) {
 					$searches = array();
 
@@ -796,9 +800,8 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 			// Filters
 			$filter_query = array();
 			if ( ! empty( $directory_data['search_fields'] ) ) {
-				$search_filters = maybe_unserialize( $directory_data['search_fields'] );
+				$search_filters = um_maybe_unserialize( $directory_data['search_fields'] );
 				if ( ! empty( $search_filters ) && is_array( $search_filters ) ) {
-					// phpcs:ignore WordPress.Security.NonceVerification -- verified via `UM()->check_ajax_nonce();`.
 					$filter_query = array_intersect_key( $_POST, array_flip( $search_filters ) );
 				}
 			}
@@ -835,7 +838,7 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 			//if ( empty( $this->custom_filters_in_query ) ) {
 			$default_filters = array();
 			if ( ! empty( $directory_data['search_filters'] ) ) {
-				$default_filters = maybe_unserialize( $directory_data['search_filters'] );
+				$default_filters = um_maybe_unserialize( $directory_data['search_filters'] );
 			}
 
 			if ( ! empty( $default_filters ) ) {
@@ -849,14 +852,13 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 			}
 			//}
 
-			$order = 'ASC';
-			// phpcs:ignore WordPress.Security.NonceVerification -- verified via `UM()->check_ajax_nonce();`.
+			$order  = 'ASC';
 			$sortby = ! empty( $_POST['sorting'] ) ? sanitize_text_field( $_POST['sorting'] ) : $directory_data['sortby'];
 			$sortby = ( 'other' === $sortby ) ? $directory_data['sortby_custom'] : $sortby;
 
 			$custom_sort = array();
 			if ( ! empty( $directory_data['sorting_fields'] ) ) {
-				$sorting_fields = maybe_unserialize( $directory_data['sorting_fields'] );
+				$sorting_fields = um_maybe_unserialize( $directory_data['sorting_fields'] );
 				foreach ( $sorting_fields as $field ) {
 					if ( is_array( $field ) ) {
 						$field_keys    = array_keys( $field );
@@ -896,7 +898,7 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 				if ( ! empty( $directory_data['sorting_fields'] ) ) {
 					// phpcs:ignore WordPress.Security.NonceVerification -- already verified here
 					$sorting        = sanitize_text_field( $_POST['sorting'] );
-					$sorting_fields = maybe_unserialize( $directory_data['sorting_fields'] );
+					$sorting_fields = um_maybe_unserialize( $directory_data['sorting_fields'] );
 
 					foreach ( $sorting_fields as $field ) {
 						if ( isset( $field[ $sorting ] ) ) {
@@ -985,7 +987,6 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 				}
 
 				// Reset seed on load of initial
-				// phpcs:ignore WordPress.Security.NonceVerification -- verified via `UM()->check_ajax_nonce();`.
 				if ( empty( $_REQUEST['directory_id'] ) && isset( $_SESSION['um_member_directory_seed'] ) ) {
 					unset( $_SESSION['um_member_directory_seed'] );
 				}
@@ -1040,7 +1041,7 @@ if ( ! class_exists( 'um\core\Member_Directory_Meta' ) ) {
 			}
 
 			$query_number = ( ! empty( $directory_data['max_users'] ) && $directory_data['max_users'] <= $profiles_per_page ) ? $directory_data['max_users'] : $profiles_per_page;
-			$query_paged  = ! empty( $_POST['page'] ) ? absint( $_POST['page'] ) : 1; // phpcs:ignore WordPress.Security.NonceVerification -- verified via `UM()->check_ajax_nonce();`.
+			$query_paged  = ! empty( $_POST['page'] ) ? absint( $_POST['page'] ) : 1;
 
 			$number = $query_number;
 			if ( ! empty( $directory_data['max_users'] ) && $query_paged * $query_number > $directory_data['max_users'] ) {
