@@ -2037,6 +2037,11 @@ function um_youtube_video_id_from_url( $url ) {
 		return false;
 	}
 
+	// WP_oEmbed has no pattern for the /embed/ and /v/ URLs, so check their host here.
+	if ( preg_match( '#^https?://(?:(?:www|m)\.)?youtube\.com/(?:embed|v)/#i', $url ) ) {
+		return um_youtube_id_from_url( $url );
+	}
+
 	$provider = _wp_oembed_get_object()->get_provider( $url, array( 'discover' => false ) );
 	if ( ! is_string( $provider ) ) {
 		return false;
