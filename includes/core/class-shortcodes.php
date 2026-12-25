@@ -843,7 +843,7 @@ if ( ! class_exists( 'um\core\Shortcodes' ) ) {
 			$mode = $args['mode'];
 
 			// Not display on admin preview.
-			if ( empty( $_POST['act_id'] ) || 'um_admin_preview_form' !== sanitize_key( $_POST['act_id'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			if ( false === UM()->form()->preview ) {
 				/**
 				 * Filters the ability to show registration form for the logged-in users.
 				 * Set it to true for displaying registration form for the logged-in users.
@@ -860,7 +860,7 @@ if ( ! class_exists( 'um\core\Shortcodes' ) ) {
 				 * add_filter( 'um_registration_for_loggedin_users', '__return_true' );
 				 */
 				$enable_loggedin_registration = apply_filters( 'um_registration_for_loggedin_users', false, $args );
-
+				// todo create UM capability (or use WordPress native) to create other users and check it there after `is_user_logged_in()`.
 				if ( ! $enable_loggedin_registration && 'register' === $mode && is_user_logged_in() ) {
 					ob_get_clean();
 					return __( 'You are already registered.', 'ultimate-member' );
@@ -888,7 +888,7 @@ if ( ! class_exists( 'um\core\Shortcodes' ) ) {
 						return '';
 					}
 
-					$form_roles = (array) maybe_unserialize( $args['role'] );
+					$form_roles = (array) um_maybe_unserialize( $args['role'] );
 					$form_roles = array_values( array_filter( $form_roles ) );
 					sort( $form_roles );
 
@@ -912,7 +912,7 @@ if ( ! class_exists( 'um\core\Shortcodes' ) ) {
 						 * The filter only fires when an earlier role-specific profile
 						 * form on the same page has already set `$this-&gt;profile_role`.
 						 *
-						 * @since 2.12.2
+						 * @since 2.15.0
 						 * @hook um_allow_multi_role_profile
 						 *
 						 * @param {bool}  $allow Render profile form or not. Default false (suppress).
@@ -1451,7 +1451,7 @@ if ( ! class_exists( 'um\core\Shortcodes' ) ) {
 				$directory_data = UM()->query()->post_data( $directory_id );
 
 				if ( isset( $directory_data['roles_can_search'] ) ) {
-					$directory_data['roles_can_search'] = maybe_unserialize( $directory_data['roles_can_search'] );
+					$directory_data['roles_can_search'] = um_maybe_unserialize( $directory_data['roles_can_search'] );
 				}
 
 				$show_search = empty( $directory_data['roles_can_search'] ) || ( ! empty( $priority_user_role ) && in_array( $priority_user_role, $directory_data['roles_can_search'], true ) );
@@ -1497,7 +1497,7 @@ if ( ! class_exists( 'um\core\Shortcodes' ) ) {
 		 * @return array
 		 */
 		public function add_replace_placeholder( $replace_placeholders ) {
-			$replace_placeholders[] = um_dynamic_login_page_redirect();
+			$replace_placeholders[] = esc_url( um_dynamic_login_page_redirect() );
 			return $replace_placeholders;
 		}
 	}
