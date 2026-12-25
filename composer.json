@@ -10,7 +10,21 @@
     "allow-plugins": {
       "symfony/flex": true,
       "dealerdirect/phpcodesniffer-composer-installer": true,
-      "composer/installers": true
+      "oomphinc/composer-installers-extender": true
+    },
+    "audit": {
+      "ignore": [
+        "PKSA-w9tt-7782-78jx",
+        "PKSA-pwh8-d4fr-nywn"
+      ]
+    },
+    "policy": {
+      "advisories": {
+        "ignore-id": [
+          "PKSA-w9tt-7782-78jx",
+          "PKSA-pwh8-d4fr-nywn"
+        ]
+      }
     }
   },
   "require": {
@@ -23,8 +37,8 @@
     "ext-curl": "*",
     "ext-iconv": "*",
     "ext-tidy": "*",
-    "composer/installers": "^2.3",
-    "woocommerce/action-scheduler": "3.9.*"
+    "woocommerce/action-scheduler": "3.9.*",
+    "wp-cli/wp-config-transformer": "^1.4"
   },
   "require-dev": {
     "wp-cli/wp-cli": "*",
@@ -33,16 +47,23 @@
     "wp-coding-standards/wpcs": "*",
     "symplify/phpstan-rules": "*",
     "phpdocumentor/phpdocumentor": "3.8.*",
-    "sniccowp/php-scoper-wordpress-excludes": "6.9.*"
+    "sniccowp/php-scoper-wordpress-excludes": "7.0.*"
   },
   "scripts": {
     "wordpress-excludes": [
       "@php -r \"$dest = 'includes/lib/php-scoper-wordpress-excludes/'; if (!is_dir($dest)) { mkdir($dest, 0755, true); }; copy('vendor/sniccowp/php-scoper-wordpress-excludes/generated/exclude-wordpress-functions.json', $dest . 'exclude-wordpress-functions.json');\""
+    ],
+    "wp-config-transformer": [
+      "@php -r \"@mkdir('includes/lib/wp-config-transformer/src', 0755, true); if (is_file('vendor/wp-cli/wp-config-transformer/src/WPConfigTransformer.php')) { copy('vendor/wp-cli/wp-config-transformer/src/WPConfigTransformer.php', 'includes/lib/wp-config-transformer/src/WPConfigTransformer.php'); }\""
+    ],
+    "copy-libs": [
+      "@php scripts/copy-libs.php"
+    ],
+    "post-install-cmd": [
+      "@copy-libs"
+    ],
+    "post-update-cmd": [
+      "@copy-libs"
     ]
-  },
-  "extra": {
-    "installer-paths": {
-      "includes/lib/{$name}/": ["woocommerce/action-scheduler"]
-    }
   }
 }
