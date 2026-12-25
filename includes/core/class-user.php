@@ -1282,7 +1282,7 @@ if ( ! class_exists( 'um\core\User' ) ) {
 					$this->data = $this->toArray( $this->data );
 
 					foreach ( $this->data as $k => $v ) {
-						if ( $k == 'roles' ) {
+						if ( 'roles' === $k ) {
 							$this->profile['wp_roles'] = implode( ',', $v );
 						} elseif ( is_array( $v ) ) {
 							foreach ( $v as $k2 => $v2 ) {
@@ -1499,7 +1499,7 @@ if ( ! class_exists( 'um\core\User' ) ) {
 							'{password_reset_link}',
 						),
 						'tags_replace'  => array(
-							UM()->password()->reset_url( $user_id ),
+							esc_url( UM()->password()->reset_url( $user_id ) ),
 						),
 					),
 				)
