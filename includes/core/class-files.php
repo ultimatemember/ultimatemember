@@ -94,13 +94,11 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 		function get_download_link( $form_id, $field_key, $user_id ) {
 			$field_key = urlencode( $field_key );
 
+			$nonce = wp_create_nonce( "um-download-nonce-$user_id-$form_id" );
+			$url   = get_home_url( get_current_blog_id() );
 			if ( UM()->is_permalinks ) {
-				$url = get_home_url( get_current_blog_id() );
-				$nonce = wp_create_nonce( $user_id . $form_id . 'um-download-nonce' );
 				$url = $url . "/um-download/{$form_id}/{$field_key}/{$user_id}/{$nonce}";
 			} else {
-				$url = get_home_url( get_current_blog_id() );
-				$nonce = wp_create_nonce( $user_id . $form_id . 'um-download-nonce' );
 				$url = add_query_arg( array( 'um_action' => 'download', 'um_form' => $form_id, 'um_field' => $field_key, 'um_user' => $user_id, 'um_verify' => $nonce ), $url );
 			}
 
@@ -141,22 +139,25 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 			}
 			$query_verify = get_query_var( 'um_verify' );
 			if ( empty( $query_verify ) ||
-			     ! wp_verify_nonce( $query_verify, $user_id . $form_id . 'um-download-nonce' ) ) {
+			    ! wp_verify_nonce( $query_verify, "um-download-nonce-$user_id-$form_id" ) ) {
 				return false;
 			}
 
 			um_fetch_user( $user_id );
 			$field_data = get_post_meta( $form_id, '_um_custom_fields', true );
 			if ( empty( $field_data[ $field_key ] ) ) {
+				um_reset_user();
 				return false;
 			}
 
 			if ( ! um_can_view_field( $field_data[ $field_key ] ) ) {
+				um_reset_user();
 				return false;
 			}
 
 			$field_value = UM()->fields()->field_value( $field_key );
 			if ( empty( $field_value ) ) {
+				um_reset_user();
 				return false;
 			}
 
@@ -187,6 +188,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 
 			//validate traversal file
 			if ( validate_file( $file_path ) === 1 ) {
+				um_reset_user();
 				return;
 			}
 
@@ -232,6 +234,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 
 			//validate traversal file
 			if ( validate_file( $file_path ) === 1 ) {
+				um_reset_user();
 				return;
 			}
 
@@ -264,7 +267,12 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 		 * Remove file by AJAX
 		 */
 		public function ajax_remove_file() {
-			UM()->check_ajax_nonce();
+			if ( empty( $_POST['key'] ) ) {
+				wp_send_json_error( __( 'Wrong field key', 'ultimate-member' ) );
+			}
+			$key = sanitize_text_field( $_POST['key'] );
+
+			check_ajax_referer( 'um-remove-file' . $key );
 
 			if ( UM()->is_rate_limited( 'remove_file' ) ) {
 				wp_send_json_error( __( 'Too many requests', 'ultimate-member' ) );
@@ -317,14 +325,19 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 		 * Resize image AJAX handler
 		 */
 		public function ajax_resize_image() {
-			UM()->check_ajax_nonce();
+			if ( ! isset( $_REQUEST['key'], $_REQUEST['set_mode'] ) ) {
+				wp_send_json_error( esc_js( __( 'Invalid parameters', 'ultimate-member' ) ) );
+			}
+			$key  = sanitize_text_field( $_REQUEST['key'] );
+			$mode = isset( $_POST['set_mode'] ) ? sanitize_text_field( $_POST['set_mode'] ) : null;
+
+			check_ajax_referer( 'um-resize-image' . $mode . $key );
 
 			if ( UM()->is_rate_limited( 'resize_image' ) ) {
 				wp_send_json_error( __( 'Too many requests', 'ultimate-member' ) );
 			}
 
-			// phpcs:disable WordPress.Security.NonceVerification -- verified by the `check_ajax_nonce()`
-			if ( ! isset( $_REQUEST['src'], $_REQUEST['coord'], $_REQUEST['key'] ) ) {
+			if ( ! isset( $_REQUEST['src'], $_REQUEST['coord'] ) ) {
 				wp_send_json_error( esc_js( __( 'Invalid parameters', 'ultimate-member' ) ) );
 			}
 
@@ -343,7 +356,6 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 			}
 
 			$form_id = isset( $_POST['set_id'] ) ? absint( $_POST['set_id'] ) : null;
-			$mode    = isset( $_POST['set_mode'] ) ? sanitize_text_field( $_POST['set_mode'] ) : null;
 
 			UM()->fields()->set_id   = $form_id;
 			UM()->fields()->set_mode = $mode;
@@ -385,7 +397,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 					wp_send_json_error( esc_js( __( 'You have no permission to edit this user through this form', 'ultimate-member' ) ) );
 				}
 
-				$post_data['role'] = maybe_unserialize( $post_data['role'] );
+				$post_data['role'] = um_maybe_unserialize( $post_data['role'] );
 
 				if ( is_array( $post_data['role'] ) ) {
 					if ( ! count( array_intersect( $post_data['role'], $current_user_roles ) ) ) {
@@ -396,13 +408,11 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				}
 			}
 
-			$key = sanitize_text_field( $_REQUEST['key'] );
-
 			if ( ! array_key_exists( 'custom_fields', $post_data ) || empty( $post_data['custom_fields'] ) ) {
 				wp_send_json_error( esc_js( __( 'Invalid form fields', 'ultimate-member' ) ) );
 			}
 
-			$custom_fields = maybe_unserialize( $post_data['custom_fields'] );
+			$custom_fields = um_maybe_unserialize( $post_data['custom_fields'] );
 			if ( ! is_array( $custom_fields ) || ! array_key_exists( $key, $custom_fields ) ) {
 				if ( ! ( 'profile' === $mode && in_array( $key, array( 'cover_photo', 'profile_photo' ), true ) ) ) {
 					wp_send_json_error( esc_js( __( 'Invalid field metakey', 'ultimate-member' ) ) );
@@ -446,7 +456,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 			UM()->uploader()->replace_upload_dir = false;
 
 			delete_option( "um_cache_userdata_{$user_id}" );
-			// phpcs:enable WordPress.Security.NonceVerification -- verified by the `check_ajax_nonce()`
+
 			wp_send_json_success( $output );
 		}
 
@@ -583,7 +593,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 						wp_send_json_error( $ret );
 					}
 
-					$post_data['role'] = maybe_unserialize( $post_data['role'] );
+					$post_data['role'] = um_maybe_unserialize( $post_data['role'] );
 
 					if ( is_array( $post_data['role'] ) ) {
 						if ( ! count( array_intersect( $post_data['role'], $current_user_roles ) ) ) {
@@ -601,7 +611,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 					wp_send_json_error( $ret );
 				}
 
-				$custom_fields = maybe_unserialize( $post_data['custom_fields'] );
+				$custom_fields = um_maybe_unserialize( $post_data['custom_fields'] );
 				if ( ! is_array( $custom_fields ) || ! array_key_exists( $id, $custom_fields ) ) {
 					if ( ! ( 'profile' === $mode && in_array( $id, array( 'cover_photo', 'profile_photo' ), true ) ) ) {
 						$ret['error'] = esc_html__( 'Invalid field metakey', 'ultimate-member' );
@@ -756,7 +766,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 					wp_send_json_error( $ret );
 				}
 
-				$post_data['role'] = maybe_unserialize( $post_data['role'] );
+				$post_data['role'] = um_maybe_unserialize( $post_data['role'] );
 
 				if ( is_array( $post_data['role'] ) ) {
 					if ( ! count( array_intersect( $post_data['role'], $current_user_roles ) ) ) {
@@ -776,7 +786,7 @@ if ( ! class_exists( 'um\core\Files' ) ) {
 				wp_send_json_error( $ret );
 			}
 
-			$custom_fields = maybe_unserialize( $post_data['custom_fields'] );
+			$custom_fields = um_maybe_unserialize( $post_data['custom_fields'] );
 			if ( ! is_array( $custom_fields ) || ! array_key_exists( $id, $custom_fields ) ) {
 				$ret['error'] = esc_html__( 'Invalid field metakey', 'ultimate-member' );
 				wp_send_json_error( $ret );
