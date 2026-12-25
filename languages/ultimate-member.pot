@@ -2,21 +2,22 @@
 # This file is distributed under the GPLv3.
 msgid ""
 msgstr ""
-"Project-Id-Version: Ultimate Member 2.14.1\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ultimate-member\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-21T21:43:19+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-23T14:59:07+00:00\n"
+"Project-Id-Version: Ultimate Member 2.14.4\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ultimate-member\n"
 "X-Domain: ultimate-member\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #. Author of the plugin
-#: ultimate-member.php
+#: ultimate-member.php:3
+#: ultimate-member.php:7
 #: includes/admin/class-users-columns.php:322
 #: includes/admin/core/class-admin-menu.php:181
 #: includes/core/class-user.php:1058
@@ -25,12 +26,13 @@ msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: ultimate-member.php
+#: ultimate-member.php:4
+#: ultimate-member.php:8
 msgid "http://ultimatemember.com/"
 msgstr ""
 
 #. Description of the plugin
-#: ultimate-member.php
+#: ultimate-member.php:5
 msgid "The easiest way to create powerful online communities and beautiful user profiles with WordPress"
 msgstr ""
 
@@ -69,7 +71,7 @@ msgstr ""
 #: includes/core/class-builtin.php:1401
 #: includes/core/class-builtin.php:1416
 #: includes/core/class-builtin.php:1419
-#: includes/core/um-actions-account.php:369
+#: includes/core/um-actions-account.php:373
 msgid "No"
 msgstr ""
 
@@ -190,10 +192,10 @@ msgstr ""
 #: includes/core/class-builtin.php:822
 #: includes/core/class-builtin.php:1425
 #: includes/core/class-builtin.php:1428
-#: includes/core/um-actions-account.php:730
 #: includes/core/um-actions-account.php:734
-#: includes/core/um-actions-account.php:820
+#: includes/core/um-actions-account.php:738
 #: includes/core/um-actions-account.php:824
+#: includes/core/um-actions-account.php:828
 msgid "Password"
 msgstr ""
 
@@ -311,7 +313,6 @@ msgstr ""
 msgid "Are you sure that you want to make all users sessions expired?"
 msgstr ""
 
-#. translators: %d is the users count.
 #: includes/admin/class-secure.php:263
 #, php-format
 msgid "Logout Users (%d)"
@@ -425,7 +426,7 @@ msgstr ""
 #: includes/core/class-builtin.php:1418
 #: includes/core/class-user.php:535
 #: includes/core/class-user.php:536
-#: includes/core/um-actions-account.php:364
+#: includes/core/um-actions-account.php:368
 msgid "Yes"
 msgstr ""
 
@@ -2341,21 +2342,20 @@ msgstr ""
 msgid "This field type is not setup correctly."
 msgstr ""
 
-#: includes/admin/core/class-admin-builder.php:1196
+#: includes/admin/core/class-admin-builder.php:1199
 #: includes/core/class-builtin.php:211
-#: includes/core/class-form.php:118
-#: includes/core/class-form.php:126
+#: includes/core/class-form.php:125
 #: includes/core/class-form.php:133
-#: includes/core/class-form.php:215
-#: includes/core/class-form.php:591
-#: includes/core/class-form.php:599
-#: includes/core/class-form.php:614
-#: includes/core/class-password.php:497
+#: includes/core/class-form.php:140
+#: includes/core/class-form.php:222
+#: includes/core/class-form.php:598
+#: includes/core/class-form.php:606
+#: includes/core/class-form.php:621
 #: includes/core/um-actions-profile.php:572
 msgid "This is not possible for security reasons."
 msgstr ""
 
-#: includes/admin/core/class-admin-builder.php:1213
+#: includes/admin/core/class-admin-builder.php:1216
 msgid "This is not possible for security reasons. Don't use internal PHP functions."
 msgstr ""
 
@@ -4754,7 +4754,7 @@ msgid "Appearance"
 msgstr ""
 
 #: includes/admin/core/class-admin-settings.php:1654
-#: includes/core/class-form.php:1022
+#: includes/core/class-form.php:1029
 msgid "Profile"
 msgstr ""
 
@@ -6960,7 +6960,6 @@ msgid_plural "There are %d plugins that require updates"
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %d count of plugins for update
 #: includes/ajax/class-secure.php:488
 msgid "Update Plugins Now"
 msgstr ""
@@ -6977,7 +6976,6 @@ msgid_plural "There are %d themes that require updates"
 msgstr[0] ""
 msgstr[1] ""
 
-#. translators: %d count of themes for update
 #: includes/ajax/class-secure.php:498
 msgid "Update Themes Now"
 msgstr ""
@@ -7013,7 +7011,7 @@ msgstr ""
 #: includes/class-config.php:260
 #: includes/class-config.php:951
 #: includes/class-config.php:1012
-#: includes/core/class-form.php:1019
+#: includes/core/class-form.php:1026
 msgid "Login"
 msgstr ""
 
@@ -7022,7 +7020,7 @@ msgstr ""
 #: includes/class-config.php:264
 #: includes/class-config.php:954
 #: includes/class-config.php:1016
-#: includes/core/class-form.php:1025
+#: includes/core/class-form.php:1032
 msgid "Register"
 msgstr ""
 
@@ -7848,6 +7846,10 @@ msgstr ""
 
 #: includes/common/class-users.php:1262
 msgid "This profile is private. You do not have permission to view this profile."
+msgstr ""
+
+#: includes/core/class-access.php:1975
+msgid "You must be logged in to access this content."
 msgstr ""
 
 #: includes/core/class-account.php:90
@@ -9991,7 +9993,7 @@ msgstr ""
 #: includes/core/class-files.php:337
 #: includes/core/class-files.php:470
 #: includes/core/class-files.php:672
-#: includes/core/class-form.php:90
+#: includes/core/class-form.php:97
 #: includes/core/class-member-directory-meta.php:610
 #: includes/core/class-member-directory.php:3068
 #: includes/core/class-user-posts.php:127
@@ -10129,18 +10131,18 @@ msgstr ""
 msgid "Original size"
 msgstr ""
 
-#: includes/core/class-form.php:82
+#: includes/core/class-form.php:89
 msgid "Invalid parent option."
 msgstr ""
 
-#: includes/core/class-form.php:100
-#: includes/core/class-form.php:109
+#: includes/core/class-form.php:107
+#: includes/core/class-form.php:116
 msgid "Wrong callback."
 msgstr ""
 
-#: includes/core/class-form.php:573
-#: includes/core/class-password.php:411
-#: includes/core/class-password.php:491
+#: includes/core/class-form.php:580
+#: includes/core/class-password.php:373
+#: includes/core/class-password.php:541
 msgid "Hello, spam bot!"
 msgstr ""
 
@@ -10256,8 +10258,8 @@ msgid "Random"
 msgstr ""
 
 #: includes/core/class-member-directory.php:614
-#: includes/core/um-filters-fields.php:998
-#: includes/core/um-filters-fields.php:1015
+#: includes/core/um-filters-fields.php:996
+#: includes/core/um-filters-fields.php:1013
 msgid "Age"
 msgstr ""
 
@@ -10306,61 +10308,59 @@ msgstr ""
 msgid "My Account"
 msgstr ""
 
-#: includes/core/class-password.php:422
+#: includes/core/class-password.php:378
 msgid "Please provide your username or email"
 msgstr ""
 
-#: includes/core/class-password.php:440
+#: includes/core/class-password.php:396
 msgid "You have reached the limit for requesting password change for this user already. Contact support if you cannot open the email"
 msgstr ""
 
-#: includes/core/class-password.php:508
-msgid "Unable to change password because of password change limit. Please try again later."
+#: includes/core/class-password.php:553
+#: includes/core/um-actions-account.php:59
+msgid "Password is required"
 msgstr ""
 
-#: includes/core/class-password.php:514
-msgid "You must enter a new password"
+#: includes/core/class-password.php:558
+#: includes/core/um-actions-account.php:64
+msgid "Password confirmation is required"
 msgstr ""
 
-#: includes/core/class-password.php:528
+#: includes/core/class-password.php:564
 #: includes/core/um-actions-account.php:70
 #: includes/core/um-actions-register.php:342
 msgid "Passwords may not contain the character \"\\\"."
 msgstr ""
 
+#: includes/core/class-password.php:569
+#: includes/core/um-actions-form.php:658
+msgid "Your passwords do not match"
+msgstr ""
+
 #. translators: %s: min length.
-#: includes/core/class-password.php:553
-#: includes/core/um-actions-account.php:107
+#: includes/core/class-password.php:593
+#: includes/core/um-actions-account.php:115
 #, php-format
 msgid "Your password must contain at least %d characters"
 msgstr ""
 
 #. translators: %s: max length.
-#: includes/core/class-password.php:558
-#: includes/core/um-actions-account.php:111
+#: includes/core/class-password.php:599
+#: includes/core/um-actions-account.php:119
 #, php-format
 msgid "Your password must contain less than %d characters"
 msgstr ""
 
-#: includes/core/class-password.php:562
-#: includes/core/um-actions-account.php:115
+#: includes/core/class-password.php:604
+#: includes/core/um-actions-account.php:123
 #: includes/core/um-actions-form.php:637
 msgid "Your password cannot contain the part of your username"
 msgstr ""
 
-#: includes/core/class-password.php:566
-#: includes/core/um-actions-account.php:119
+#: includes/core/class-password.php:609
+#: includes/core/um-actions-account.php:127
 #: includes/core/um-actions-form.php:641
 msgid "Your password cannot contain the part of your email address"
-msgstr ""
-
-#: includes/core/class-password.php:576
-msgid "You must confirm your new password"
-msgstr ""
-
-#: includes/core/class-password.php:580
-#: includes/core/um-actions-form.php:658
-msgid "Your passwords do not match"
 msgstr ""
 
 #: includes/core/class-profile.php:62
@@ -10497,48 +10497,44 @@ msgid "Are you hacking? Please try again!"
 msgstr ""
 
 #: includes/core/um-actions-account.php:35
-#: includes/core/um-actions-account.php:197
+#: includes/core/um-actions-account.php:204
 msgid "You must enter your password"
 msgstr ""
 
 #: includes/core/um-actions-account.php:38
-#: includes/core/um-actions-account.php:78
-#: includes/core/um-actions-account.php:82
-#: includes/core/um-actions-account.php:200
+#: includes/core/um-actions-account.php:81
+#: includes/core/um-actions-account.php:86
+#: includes/core/um-actions-account.php:206
 msgid "This is not your password"
 msgstr ""
 
-#: includes/core/um-actions-account.php:59
-msgid "Password is required"
-msgstr ""
-
-#: includes/core/um-actions-account.php:64
-msgid "Password confirmation is required"
-msgstr ""
-
-#: includes/core/um-actions-account.php:89
+#: includes/core/um-actions-account.php:75
 msgid "Your new password does not match"
 msgstr ""
 
-#: includes/core/um-actions-account.php:152
+#: includes/core/um-actions-account.php:98
+msgid "Unable to change password because of password change limit. Please try again later."
+msgstr ""
+
+#: includes/core/um-actions-account.php:159
 msgid "You must provide your first name"
 msgstr ""
 
-#: includes/core/um-actions-account.php:156
+#: includes/core/um-actions-account.php:163
 msgid "You must provide your last name"
 msgstr ""
 
-#: includes/core/um-actions-account.php:161
+#: includes/core/um-actions-account.php:168
 #: includes/core/um-actions-form.php:934
 #: includes/core/um-actions-form.php:974
 msgid "You must provide your email"
 msgstr ""
 
-#: includes/core/um-actions-account.php:166
+#: includes/core/um-actions-account.php:173
 msgid "Please provide a valid email"
 msgstr ""
 
-#: includes/core/um-actions-account.php:171
+#: includes/core/um-actions-account.php:178
 #: includes/core/um-actions-form.php:915
 #: includes/core/um-actions-form.php:937
 #: includes/core/um-actions-form.php:940
@@ -10546,106 +10542,106 @@ msgstr ""
 msgid "This email address is already in use"
 msgstr ""
 
-#: includes/core/um-actions-account.php:189
+#: includes/core/um-actions-account.php:196
 #: includes/core/um-actions-form.php:966
 #: includes/core/um-actions-form.php:1021
 msgid "This email address is already used as a secondary email"
 msgstr ""
 
-#: includes/core/um-actions-account.php:602
+#: includes/core/um-actions-account.php:606
 msgid "Select what email notifications you want to receive"
 msgstr ""
 
-#: includes/core/um-actions-account.php:669
+#: includes/core/um-actions-account.php:673
 msgid "Download your data"
 msgstr ""
 
-#: includes/core/um-actions-account.php:671
+#: includes/core/um-actions-account.php:675
 msgid "You can request a file with the information that we believe is most relevant and useful to you."
 msgstr ""
 
-#: includes/core/um-actions-account.php:696
+#: includes/core/um-actions-account.php:700
 msgid "You could download your previous data:"
 msgstr ""
 
-#: includes/core/um-actions-account.php:697
+#: includes/core/um-actions-account.php:701
 msgid "Download Personal Data"
 msgstr ""
 
-#: includes/core/um-actions-account.php:698
+#: includes/core/um-actions-account.php:702
 msgid "You could send a new request for an export of personal your data."
 msgstr ""
 
-#: includes/core/um-actions-account.php:718
-#: includes/core/um-actions-account.php:896
+#: includes/core/um-actions-account.php:722
+#: includes/core/um-actions-account.php:900
 msgid "A confirmation email has been sent to your email. Click the link within the email to confirm your export request."
 msgstr ""
 
-#: includes/core/um-actions-account.php:720
+#: includes/core/um-actions-account.php:724
 msgid "The administrator has not yet approved downloading the data. Please expect an email with a link to your data."
 msgstr ""
 
-#: includes/core/um-actions-account.php:725
+#: includes/core/um-actions-account.php:729
 msgid "Enter your current password to confirm a new export of your personal data."
 msgstr ""
 
-#: includes/core/um-actions-account.php:737
-#: includes/core/um-actions-account.php:827
+#: includes/core/um-actions-account.php:741
+#: includes/core/um-actions-account.php:831
 msgid "You must enter a password"
 msgstr ""
 
-#: includes/core/um-actions-account.php:745
+#: includes/core/um-actions-account.php:749
 msgid "To export of your personal data, click the button below."
 msgstr ""
 
-#: includes/core/um-actions-account.php:752
+#: includes/core/um-actions-account.php:756
 msgid "Request data"
 msgstr ""
 
-#: includes/core/um-actions-account.php:761
+#: includes/core/um-actions-account.php:765
 msgid "Erase of your data"
 msgstr ""
 
-#: includes/core/um-actions-account.php:763
+#: includes/core/um-actions-account.php:767
 msgid "You can request erasing of the data that we have about you."
 msgstr ""
 
-#: includes/core/um-actions-account.php:787
+#: includes/core/um-actions-account.php:791
 msgid "Your personal data has been deleted."
 msgstr ""
 
-#: includes/core/um-actions-account.php:788
+#: includes/core/um-actions-account.php:792
 msgid "You could send a new request for deleting your personal data."
 msgstr ""
 
-#: includes/core/um-actions-account.php:808
-#: includes/core/um-actions-account.php:898
+#: includes/core/um-actions-account.php:812
+#: includes/core/um-actions-account.php:902
 msgid "A confirmation email has been sent to your email. Click the link within the email to confirm your deletion request."
 msgstr ""
 
-#: includes/core/um-actions-account.php:810
+#: includes/core/um-actions-account.php:814
 msgid "The administrator has not yet approved deleting your data. Please expect an email with a link to your data."
 msgstr ""
 
-#: includes/core/um-actions-account.php:815
+#: includes/core/um-actions-account.php:819
 msgid "Enter your current password to confirm the erasure of your personal data."
 msgstr ""
 
-#: includes/core/um-actions-account.php:835
+#: includes/core/um-actions-account.php:839
 msgid "Require erasure of your personal data, click on the button below."
 msgstr ""
 
-#: includes/core/um-actions-account.php:842
+#: includes/core/um-actions-account.php:846
 msgid "Request data erase"
 msgstr ""
 
-#: includes/core/um-actions-account.php:854
-#: includes/core/um-actions-account.php:888
+#: includes/core/um-actions-account.php:858
+#: includes/core/um-actions-account.php:892
 msgid "Wrong request."
 msgstr ""
 
-#: includes/core/um-actions-account.php:868
-#: includes/core/um-actions-account.php:875
+#: includes/core/um-actions-account.php:872
+#: includes/core/um-actions-account.php:879
 msgid "The password you entered is incorrect."
 msgstr ""
 
@@ -11008,6 +11004,10 @@ msgstr ""
 msgid "This user account status is %s"
 msgstr ""
 
+#: includes/core/um-actions-save-profile.php:94
+msgid "Unable to update your profile name. Please try again later."
+msgstr ""
+
 #: includes/core/um-actions-user.php:14
 msgid "Your account"
 msgstr ""
@@ -11210,11 +11210,11 @@ msgstr ""
 msgid "Close view photo modal"
 msgstr ""
 
-#: templates/password-change.php:62
+#: templates/password-change.php:63
 msgid "Set password"
 msgstr ""
 
-#: templates/password-change.php:64
+#: templates/password-change.php:65
 msgid "Change password"
 msgstr ""
 
