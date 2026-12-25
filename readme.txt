@@ -5,8 +5,8 @@ Contributors: ultimatemember, champsupertramp, nsinelnikov
 Tags: community, member, membership, user-profile, user-registration
 Requires PHP: 7.0
 Requires at least: 6.2
-Tested up to: 7.1
-Stable tag: 2.14.0
+Tested up to: 7.2
+Stable tag: 2.14.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.txt
 
@@ -173,7 +173,62 @@ IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSI
 
 * Added: Ability to upload a custom image icon for form fields. The new "Custom Icon Image" control in the field settings modal stores a Media Library image that replaces the font icon on the front end. #776
 
-= 2.14.0 2026-09-28 =
+= 2.14.4 2026-12-23 =
+
+**Enhancements**
+
+* Added: Filter hook `um_rest_global_access_is_restricted` for changing which REST API requests are restricted by the "Global Site Access" setting.
+
+**Bugfixes**
+
+* Fixed: Security issue related to Stored Cross-Site Scripting via the `data-element` and `data-parent` attributes of the dropdown menus. The attribute values are used only as selectors and are never parsed as HTML. (Reported via Patchstack).
+* Fixed: CVE-2026-157105 security issue. The "Global Site Access" restriction for not logged-in users is applied to the REST API routes with the site content. (Reported by Joshua Martinelle, Tenable).
+* Fixed: CVE-2026-157106 security issue. Files uploaded to the owner-only profile fields can't be downloaded by other members, and these fields aren't displayed to them in the member directories. (Reported by Joshua Martinelle, Tenable).
+* Fixed: Profile dropdown menus (`.um-dropdown`) are handled only inside the Ultimate Member containers (`.um`), and an invalid selector in one menu no longer breaks other menus on the page.
+
+= 2.14.3 2026-11-25 =
+
+**Enhancements**
+
+* Added: Filter hooks `um_reset_password_invalid_nonce_redirect_url` and `um_change_password_invalid_nonce_redirect_url` for changing the redirect URL when the Password Reset or Change Password form nonce isn't verified.
+* Added: `UM()->form()->preview` property for checking the form preview context in wp-admin > Ultimate Member > Forms.
+
+**Bugfixes**
+
+* Fixed: Security issue related to Stored Cross-Site Scripting via the Rating field. Escaped the rating field value in the `data-score` attribute. (Reported by Dthangws via Patchstack).
+* Fixed: Security issue related to PHP Object Injection. Replaced WordPress native `maybe_unserialize()` with `um_maybe_unserialize()` across the codebase. (Reported by Ganjikunta Venkata Shashank via Patchstack).
+* Fixed: Security issue related to Cross-Site Request Forgery in the Password Reset and Change Password forms. Added nonce verification and limited the submitted POST data to the expected fields only.
+* Fixed: Sensitive data exposure when the profile name update fails. Removed the debug output from `wp_die()`, the error is logged now and a user-friendly message is displayed instead.
+* Fixed: Form preview detection for the logged-in users' registration form in wp-admin. Replaced the POST-based `act_id` check with `UM()->form()->preview`.
+* Fixed: Account > Change Password tab validation. Password confirmation errors are displayed under the proper field, and the password change request limit is checked in the Account form handler.
+* Fixed: Password reset key validation. Separated it from the form handling into the `UM()->password()->set_password_mode()` method.
+
+**Templates Requiring Update**
+
+* password-change.php
+* password-reset.php
+
+**Deprecated**
+
+* Deprecated: `UM()->password()->is_reset_request()` and `UM()->password()->is_change_request()` methods. The forms are handled by the new `UM()->password()->handle_reset_password_form()` and `UM()->password()->handle_change_password_form()` methods.
+* Removed: `UM()->password()->form_init()` method. Use `UM()->password()->set_password_mode()` instead.
+* Changed: The `um_change_password_errors_hook` validation callback is used only for the Password Reset shortcode form now. The Account > Change Password tab is validated in `um_submit_account_errors_hook`.
+
+= 2.14.2 2026-11-02 =
+
+**Bugfixes**
+
+* Fixed: CVE-2026-116621 security issue. Used different escapers (`esc_html()` or `wp_kses()` with `user_input` allowed HTML tags) based on the enabled HTML field option.
+* Fixed: Account submission. Typo in variable naming.
+
+= 2.14.1 2026-10-22 =
+
+**Bugfixes**
+
+* Fixed: CVE-2026-107625 security issue. Added confirmation prompt for external links and improve localization support in frontend scripts. (Reported by Wordfence).
+* Fixed: Reading the icons' list via `UM()->setup()->get_icons_list()`. This function provides a static in-memory fallback if the DB option is missing or unreadable.
+
+= 2.14.0 2026-09-29 =
 
 **Enhancements**
 
@@ -271,65 +326,77 @@ IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSI
 
 == Upgrade Notice ==
 
+= 2.14.4 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.14.3 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.14.2 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.14.1 =
+This version fixes a security-related bug. Upgrade immediately.
+
 = 2.14.0 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.13.1 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.13.0 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.12.1 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.12.0 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.11.3 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.11.2 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.11.1 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.10.4 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.10.2 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.10.1 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.10.0 =
-Increased the minimum PHP and WordPress requirements. The plugin now requires at least PHP 7.0 and WordPress 6.2. This version fixes a security related bug. Upgrade immediately.
+Increased the minimum PHP and WordPress requirements. The plugin now requires at least PHP 7.0 and WordPress 6.2. This version fixes a security-related bug. Upgrade immediately.
 
 = 2.9.2 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.9.0 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.8.7 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.8.5 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.8.4 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.8.3 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.6.7 =
 This version fixes a privilege escalation vulnerability used through UM Forms. Known in the wild that vulnerability allowed strangers to create administrator-level WordPress users. Please update immediately and check all administrator-level users on your website.
 
 = 2.6.5 =
-This version fixes a security related bug. Upgrade immediately. Version <= 2.6.4 has a privilege escalation vulnerability with administrator-level users.
+This version fixes a security-related bug. Upgrade immediately. Version <= 2.6.4 has a privilege escalation vulnerability with administrator-level users.
 
 = 2.6.4 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
