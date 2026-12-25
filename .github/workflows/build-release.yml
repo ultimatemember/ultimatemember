@@ -41,7 +41,10 @@ jobs:
         git rm .editorconfig
         git rm .gitignore
         git rm .jshintrc
-        git rm .travis.yml
+        git rm -r scripts
+        git rm .wp-env.tests.json
+        git rm phpunit.xml.dist
+        git rm CLAUDE.md
         git rm bower.json
         git rm composer.json
         git rm gulpfile.js
@@ -51,6 +54,7 @@ jobs:
         git rm -r docs
         git rm -r tests
         git add includes/lib/action-scheduler/\*
+        git add includes/lib/wp-config-transformer/\*
         git commit -a -m "Composer Installed. Cleared release repo."
     - name: Push changes
       uses: ad-m/github-push-action@master

@@ -289,21 +289,23 @@ add_filter( 'um_profile_field_filter_hook__textarea', 'um_profile_field_filter_h
 /**
  * Time field
  *
- * @param $value
- * @param $data
+ * @param string $value Field value.
+ * @param array  $data  Field data.
  *
- * @return mixed|string
+ * @return string
  */
 function um_profile_field_filter_hook__time( $value, $data ) {
 	if ( ! $value ) {
 		return '';
 	}
-	$value = UM()->datetime()->format( $value, $data['format'] );
 
-	$value = str_replace( 'am', 'a.m.', $value );
-	$value = str_replace( 'pm', 'p.m.', $value );
-
-	return $value;
+	if ( ! empty( $data['format'] ) ) {
+		$format = $data['format']; // Using legacy setting from the field.
+	} else {
+		$format = get_option( 'time_format', 'g:i a' ); // WordPress native time format.
+	}
+	// Don't handle static times via timezone. Store them as selected on the frontend form and show them the same as stored in DB.
+	return wp_date( $format, strtotime( $value ), new DateTimeZone( 'UTC' ) );
 }
 add_filter( 'um_profile_field_filter_hook__time', 'um_profile_field_filter_hook__time', 99, 2 );
 
@@ -323,9 +325,13 @@ function um_profile_field_filter_hook__date( $value, $data ) {
 	if ( ! empty( $data['pretty_format'] ) ) {
 		$value = UM()->datetime()->get_age( $value );
 	} else {
-		$format = empty( $data['format_custom'] ) ? $data['format'] : $data['format_custom'];
+		if ( ! empty( $data['format'] ) ) {
+			$format = empty( $data['format_custom'] ) ? $data['format'] : $data['format_custom'];
+		} else {
+			$format = get_option( 'date_format', 'F j, Y' ); // WordPress native date format.
+		}
 		// Don't handle static dates via timezone because can be -1 day for minus UTC timezones (e.g. America).
-		$value = wp_date( $format, strtotime( $value ), new \DateTimeZone( 'UTC' ) );
+		$value = wp_date( $format, strtotime( $value ), new DateTimeZone( 'UTC' ) );
 	}
 
 	return $value;
@@ -508,17 +514,13 @@ function um_profile_field_filter_hook__( $value, $data, $type = '' ) {
 			$value = str_replace( 'https://https://', 'https://', $value );
 			$value = str_replace( 'http://https://', 'https://', $value );
 
-			$onclick_alert = '';
+			$classes = array( 'um-link' );
 			if ( UM()->options()->get( 'allow_url_redirect_confirm' ) && wp_validate_redirect( $value ) !== $value ) {
-				$onclick_alert = sprintf(
-					' onclick="' . esc_attr( 'return confirm( "%s" );' ) . '"',
-					// translators: %s: link.
-					esc_js( sprintf( __( 'This link leads to a 3rd-party website. Make sure the link is safe and you really want to go to this website: \'%s\'', 'ultimate-member' ), $value ) )
-				);
+				$classes[] = 'um-link-redirect-confirm';
 			}
 
 			$data['url_target'] = ( isset( $data['url_target'] ) ) ? $data['url_target'] : '_blank';
-			$value              = '<a href="' . esc_url( $value ) . '" title="' . esc_attr( $alt ) . '" target="' . esc_attr( $data['url_target'] ) . '" ' . $url_rel . $onclick_alert . '>' . esc_html( $alt ) . '</a>';
+			$value              = '<a class="' . esc_attr( implode( ' ', $classes ) ) . '" href="' . esc_url( $value ) . '" title="' . esc_attr( $alt ) . '" target="' . esc_attr( $data['url_target'] ) . '" ' . $url_rel . '>' . esc_html( $alt ) . '</a>';
 		}
 	}
 
@@ -843,9 +845,7 @@ function um_profile_field_filter_xss_validation( $value, $data, $type = '' ) {
 		} elseif ( 'url' === $type ) {
 			$value = esc_url( $value );
 		} elseif ( 'textarea' === $type ) {
-			if ( empty( $data['html'] ) ) {
-				$value = wp_kses_post( $value );
-			}
+			$value = ! empty( $data['html'] ) ? wp_kses( $value, UM()->get_allowed_html( 'user_input' ) ) : esc_html( $value );
 		} elseif ( 'rating' === $type ) {
 			if ( ! is_numeric( $value ) ) {
 				$value = 0;
