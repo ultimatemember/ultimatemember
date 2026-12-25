@@ -1,5 +1,11 @@
 ﻿== Changelog ==
 
+= 2.15.0 =
+
+* Enhancements:
+
+  - Added: New filter `um_allow_multi_role_profile` to opt in to rendering multiple profile forms with role-specific settings on the same page.
+
 = 2.14.4 December 23, 2026 =
 
 * Enhancements:
