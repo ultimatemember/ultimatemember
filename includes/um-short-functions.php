@@ -101,14 +101,12 @@ function um_clean_user_basename( $value ) {
 	return $value;
 }
 
-
 /**
  * Getting replace placeholders array
  *
  * @return array
  */
 function um_replace_placeholders() {
-
 	$search = array(
 		'{display_name}',
 		'{first_name}',
@@ -119,67 +117,58 @@ function um_replace_placeholders() {
 		'{site_name}',
 		'{user_account_link}',
 	);
-
 	/**
-	 * UM hook
+	 * Filters Ultimate Member placeholders used in `um_convert_tags()` function.
 	 *
-	 * @type filter
-	 * @title um_template_tags_patterns_hook
-	 * @description Extend UM placeholders
-	 * @input_vars
-	 * [{"var":"$placeholders","type":"array","desc":"UM Placeholders"}]
-	 * @change_log
-	 * ["Since: 2.0"]
-	 * @usage add_filter( 'um_template_tags_patterns_hook', 'function_name', 10, 1 );
-	 * @example
-	 * <?php
-	 * add_filter( 'um_template_tags_patterns_hook', 'my_template_tags_patterns', 10, 1 );
-	 * function my_template_tags_patterns( $placeholders ) {
-	 *     // your code here
-	 *     $placeholders[] = '{my_custom_placeholder}';
-	 *     return $placeholders;
+	 * @param {array} $search Placeholders.
+	 *
+	 * @return {array} Placeholders.
+	 *
+	 * @since 1.3.x
+	 * @hook um_template_tags_patterns_hook
+	 *
+	 * @example <caption>Add placeholder tag to replace it with the same numeric key in the $replace variable.</caption>
+	 * function custom_um_template_tags_patterns_hook( $search ) {
+	 *     $search[] = '{custom_name}';
+	 *     return $search;
 	 * }
-	 * ?>
+	 * add_filter( 'um_template_tags_patterns_hook', 'custom_um_template_tags_patterns_hook' );
 	 */
 	$search = apply_filters( 'um_template_tags_patterns_hook', $search );
 
 	$replace = array(
-		um_user( 'display_name' ),
-		um_user( 'first_name' ),
-		um_user( 'last_name' ),
-		um_user( 'gender' ),
-		um_user( 'user_login' ),
-		um_user( 'user_email' ),
-		UM()->options()->get( 'site_name' ),
-		um_get_core_page( 'account' ),
+		esc_html( um_user( 'display_name' ) ),
+		esc_html( um_user( 'first_name' ) ),
+		esc_html( um_user( 'last_name' ) ),
+		esc_html( um_user( 'gender' ) ),
+		esc_html( um_user( 'user_login' ) ),
+		esc_html( um_user( 'user_email' ) ),
+		esc_html( UM()->options()->get( 'site_name' ) ),
+		esc_url( um_get_core_page( 'account' ) ),
 	);
-
 	/**
-	 * UM hook
+	 * Filters Ultimate Member replace placeholders used in `um_convert_tags()` function.
 	 *
-	 * @type filter
-	 * @title um_template_tags_replaces_hook
-	 * @description Extend UM replace placeholders
-	 * @input_vars
-	 * [{"var":"$replace_placeholders","type":"array","desc":"UM Replace Placeholders"}]
-	 * @change_log
-	 * ["Since: 2.0"]
-	 * @usage add_filter( 'um_template_tags_replaces_hook', 'function_name', 10, 1 );
-	 * @example
-	 * <?php
-	 * add_filter( 'um_template_tags_replaces_hook', 'my_template_tags_replaces', 10, 1 );
-	 * function my_template_tags_replaces( $replace_placeholders ) {
-	 *     // your code here
-	 *     $replace_placeholders[] = 'my_replace_value';
-	 *     return $replace_placeholders;
+	 * Note: Please escape your replacers on this level, otherwise they will be not escaped in the `um_convert_tags()` function, because every replacer can have own escaping.
+	 *
+	 * @param {array} $replace Replacers.
+	 *
+	 * @return {array} Replacers.
+	 *
+	 * @since 1.3.x
+	 * @hook um_template_tags_replaces_hook
+	 *
+	 * @example <caption>Add replace value for placeholder tag with the same numeric key in the $search variable.</caption>
+	 * function custom_um_template_tags_replaces_hook( $replace ) {
+	 *     $replace[] = esc_html( 'something custom' );
+	 *     return $replace;
 	 * }
-	 * ?>
+	 * add_filter( 'um_template_tags_replaces_hook', 'custom_um_template_tags_replaces_hook' );
 	 */
 	$replace = apply_filters( 'um_template_tags_replaces_hook', $replace );
 
 	return array_combine( $search, $replace );
 }
-
 
 /**
  * Convert template tags
@@ -191,17 +180,21 @@ function um_replace_placeholders() {
  * @return mixed|string
  */
 function um_convert_tags( $content, $args = array(), $with_kses = true ) {
-	$placeholders = um_replace_placeholders();
-
-	$content = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $content );
 	if ( $with_kses ) {
+		// Stored template might actually contain: Hi &#123;display_name&#125; instead of Hi {display_name} after WYSIWYG/TinyMCE editor.
+		// So we need to decode HTML entities before we replace placeholders.
+		// We ignore this decoding only in the case when the $content goes from the page content or shortcode.
 		$content = wp_kses_decode_entities( $content );
 	}
 
-	if ( isset( $args['tags'] ) && isset( $args['tags_replace'] ) ) {
-		$content = str_replace( $args['tags'], $args['tags_replace'], $content );
+	$placeholders = um_replace_placeholders();
+	$content      = str_replace( array_keys( $placeholders ), array_values( $placeholders ), $content ); // Important: escapers are already applied in the `um_replace_placeholders()`. Don't need more.
+
+	if ( isset( $args['tags'], $args['tags_replace'] ) ) {
+		$content = str_replace( $args['tags'], $args['tags_replace'], $content );  // Important: escapers have to be already applied in the `tags_replace` argument. Don't need more.
 	}
 
+	// Parsing content for {usermeta:{meta_key}} placeholders.
 	$regex = '~\{(usermeta:[^}]*)\}~';
 	preg_match_all( $regex, $content, $matches );
 
@@ -239,7 +232,27 @@ function um_convert_tags( $content, $args = array(), $with_kses = true ) {
 			if ( is_array( $value ) ) {
 				$value = implode( ', ', $value );
 			}
-			$content = str_replace( '{' . $match . '}', apply_filters( 'um_convert_tags', $value, $key ), $content );
+			/**
+			 * Filters pre-escaped by default {usermeta:{meta_key}} placeholder value and provides an ability to change the value using another escaper.
+			 *
+			 * @param {string} $value     Usermeta escaped by default value. Using esc_html() escaper by default.
+			 * @param {string} $key       Usermeta key.
+			 * @param {string} $raw_value Usermeta raw value.
+			 *
+			 * @return {string} Usermeta value.
+			 *
+			 * @since 2.1.3
+			 * @hook um_convert_tags
+			 *
+			 * @example <caption>Change escape function for usermeta `custom_key` during `um_convert_tags()` placeholders replace.</caption>
+			 * function custom_um_convert_tags( $value, $key, $raw_value ) {
+			 *     $value = 'custom_key' === $key ? wp_kses_post( $raw_value ) : $value;
+			 *     return $value;
+			 * }
+			 * add_filter( 'um_convert_tags', 'custom_um_convert_tags' );
+			 */
+			$value   = apply_filters( 'um_convert_tags', esc_html( $value ), $key, $value ); // Using esc_html() here to prevent XSS attacks. If you need to use any secure HTML here, please use `wp_kses` with the proper context.
+			$content = str_replace( '{' . $match . '}', $value, $content );
 		}
 	}
 	return $content;
@@ -322,7 +335,7 @@ function um_field_conditions_are_met( $data ) {
 		$val = $arr[3];
 		$op  = $arr[2];
 
-		if ( strstr( $arr[1], 'role_' ) ) {
+		if ( 'role_radio' === $arr[1] || 'role_select' === $arr[1] ) {
 			$arr[1] = 'role';
 		}
 
@@ -333,7 +346,7 @@ function um_field_conditions_are_met( $data ) {
 
 				switch ( $op ) {
 					case 'equals to':
-						$field = maybe_unserialize( $field );
+						$field = um_maybe_unserialize( $field );
 
 						if ( is_array( $field ) ) {
 							$state = in_array( $val, $field ) ? 'show' : 'hide';
@@ -343,7 +356,7 @@ function um_field_conditions_are_met( $data ) {
 
 						break;
 					case 'not equals':
-						$field = maybe_unserialize( $field );
+						$field = um_maybe_unserialize( $field );
 
 						if ( is_array( $field ) ) {
 							$state = ! in_array( $val, $field ) ? 'show' : 'hide';
@@ -396,7 +409,7 @@ function um_field_conditions_are_met( $data ) {
 
 				switch ( $op ) {
 					case 'equals to':
-						$field = maybe_unserialize( $field );
+						$field = um_maybe_unserialize( $field );
 
 						if ( is_array( $field ) ) {
 							$state = in_array( $val, $field ) ? 'hide' : 'show';
@@ -406,7 +419,7 @@ function um_field_conditions_are_met( $data ) {
 
 						break;
 					case 'not equals':
-						$field = maybe_unserialize( $field );
+						$field = um_maybe_unserialize( $field );
 
 						if ( is_array( $field ) ) {
 							$state = ! in_array( $val, $field ) ? 'hide' : 'show';
@@ -464,7 +477,7 @@ function um_field_conditions_are_met( $data ) {
 
 				switch ( $op ) {
 					case 'equals to':
-						$field = maybe_unserialize( $field );
+						$field = um_maybe_unserialize( $field );
 
 						if ( is_array( $field ) ) {
 							$state = in_array( $val, $field ) ? 'show' : 'not_show';
@@ -474,7 +487,7 @@ function um_field_conditions_are_met( $data ) {
 
 						break;
 					case 'not equals':
-						$field = maybe_unserialize( $field );
+						$field = um_maybe_unserialize( $field );
 
 						if ( is_array( $field ) ) {
 							$state = ! in_array( $val, $field ) ? 'show' : 'not_show';
@@ -528,7 +541,7 @@ function um_field_conditions_are_met( $data ) {
 
 				switch ( $op ) {
 					case 'equals to':
-						$field = maybe_unserialize( $field );
+						$field = um_maybe_unserialize( $field );
 
 						if ( is_array( $field ) ) {
 							$state = in_array( $val, $field ) ? 'hide' : 'not_hide';
@@ -538,7 +551,7 @@ function um_field_conditions_are_met( $data ) {
 
 						break;
 					case 'not equals':
-						$field = maybe_unserialize( $field );
+						$field = um_maybe_unserialize( $field );
 
 						if ( is_array( $field ) ) {
 							$state = ! in_array( $val, $field ) ? 'hide' : 'not_hide';
@@ -746,7 +759,7 @@ function um_user_submitted_registration_formatted( $style = false ) {
 
 		if ( isset( $submitted_data['form_id'] ) ) {
 			$fields = UM()->query()->get_attr( 'custom_fields', $submitted_data['form_id'] );
-			$fields = maybe_unserialize( $fields );
+			$fields = um_maybe_unserialize( $fields );
 		}
 
 		if ( ! empty( $fields ) ) {
@@ -865,7 +878,7 @@ function um_user_submitted_registration_formatted( $style = false ) {
 		$output .= '</div>';
 	}
 
-	return $output;
+	return wp_kses( $output, UM()->get_allowed_html( 'templates' ) );
 }
 
 /**
@@ -883,8 +896,9 @@ function um_user_submited_display( $k, $title, $data = array(), $style = true ) 
 	$output = '';
 
 	if ( 'form_id' === $k && ! empty( $data['form_id'] ) ) {
+		$form_id = absint( $data['form_id'] );
 		// translators: %1$s is a form title; %2$s is a form ID.
-		$v = sprintf( __( '%1$s - Form ID#: %2$s', 'ultimate-member' ), get_the_title( $data['form_id'] ), $data['form_id'] );
+		$v = sprintf( __( '%1$s - Form ID#: %2$s', 'ultimate-member' ), get_the_title( $form_id ), $form_id );
 	} else {
 		$v = um_user( $k );
 	}
@@ -1410,7 +1424,7 @@ function um_get_metadefault( $id ) {
  */
 function um_submitting_account_page() {
 	// phpcs:ignore WordPress.Security.NonceVerification -- already verified here
-	return ( ! empty( $_POST['_um_account'] ) && is_user_logged_in() );
+	return um_is_predefined_page( 'account' ) && ! empty( $_POST['_um_account'] ) && is_user_logged_in();
 }
 
 /**
@@ -1573,10 +1587,16 @@ function um_can_view_field( $data ) {
 	if ( isset( $data['public'] ) && 'register' !== UM()->fields()->set_mode ) {
 
 		$can_edit           = false;
+		$is_owner           = false;
 		$current_user_roles = array();
 		if ( is_user_logged_in() ) {
 
 			$can_edit = UM()->roles()->um_current_user_can( 'edit', um_user( 'ID' ) );
+
+			// `um_is_user_himself()` is true for any user when there is no requested user (e.g. the file download route or
+			// the member directory cards), so the user whose data is displayed must be checked as well.
+			$displayed_user = absint( um_user( 'ID' ) );
+			$is_owner       = um_is_user_himself() && ( empty( $displayed_user ) || get_current_user_id() === $displayed_user );
 
 			$previous_user = um_user( 'ID' );
 			um_fetch_user( get_current_user_id() );
@@ -1596,7 +1616,7 @@ function um_can_view_field( $data ) {
 			case '-1': // Only visible to profile owner and users who can edit other member accounts
 				if ( ! is_user_logged_in() ) {
 					$can_view = false;
-				} elseif ( ! um_is_user_himself() && ! $can_edit ) {
+				} elseif ( ! $is_owner && ! $can_edit ) {
 					$can_view = false;
 				}
 				break;
@@ -1610,7 +1630,7 @@ function um_can_view_field( $data ) {
 			case '-3': // Only visible to profile owner and specific roles
 				if ( ! is_user_logged_in() ) {
 					$can_view = false;
-				} elseif ( ! um_is_user_himself() && ! empty( $data['roles'] ) && count( array_intersect( $current_user_roles, $data['roles'] ) ) <= 0 ) {
+				} elseif ( ! $is_owner && ! empty( $data['roles'] ) && count( array_intersect( $current_user_roles, $data['roles'] ) ) <= 0 ) {
 					$can_view = false;
 				}
 				break;
@@ -2366,6 +2386,25 @@ function um_get_default_cover_uri() {
 	return '';
 }
 
+/**
+ * Unserializes data if it is serialized, with security precautions.
+ *
+ * This method checks if the given data is serialized and unserializes it
+ * while disallowing deserialization of objects to prevent potential security risks.
+ *
+ * @since 2.14.0
+ *
+ * @param string $data The data that may be serialized.
+ *
+ * @return mixed The unserialized data if it was serialized, or the original data if not.
+ */
+function um_maybe_unserialize( $data ) {
+	// Security important: Don't use maybe_unserialize() as it allows classes.
+	if ( is_serialized( $data ) ) {
+		$data = unserialize( $data, array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, PHPCompatibility.FunctionUse.NewFunctionParameters.unserialize_optionsFound -- ignore classes phpcs ok.
+	}
+	return $data;
+}
 
 /**
  * @param $data
@@ -2377,7 +2416,7 @@ function um_user( $data, $attrs = null ) {
 	switch ( $data ) {
 		default:
 			$value = um_profile( $data );
-			$value = maybe_unserialize( $value );
+			$value = um_maybe_unserialize( $value );
 
 			if ( in_array( $data, array( 'role', 'gender' ), true ) ) {
 				if ( is_array( $value ) ) {
@@ -2387,10 +2426,13 @@ function um_user( $data, $attrs = null ) {
 			}
 			return $value;
 
+		case 'ID':
+			return absint( um_profile( $data ) ); // everytime returns the int type ID.
+
 		case 'user_email':
 			$user_email_in_meta = get_user_meta( um_user( 'ID' ), 'user_email', true );
 			if ( $user_email_in_meta ) {
-				delete_user_meta( um_user( 'ID' ), 'user_email' );
+				delete_user_meta( um_user( 'ID' ), 'user_email' ); // TODO move to the DB update
 			}
 
 			return um_profile( $data );
@@ -2398,7 +2440,7 @@ function um_user( $data, $attrs = null ) {
 		case 'user_login':
 			$user_login_in_meta = get_user_meta( um_user( 'ID' ), 'user_login', true );
 			if ( $user_login_in_meta ) {
-				delete_user_meta( um_user( 'ID' ), 'user_login' );
+				delete_user_meta( um_user( 'ID' ), 'user_login' ); // TODO move to the DB update
 			}
 
 			return um_profile( $data );
@@ -2445,26 +2487,19 @@ function um_user( $data, $attrs = null ) {
 
 			return $full_name;
 
-			break;
-
 		case 'first_and_last_name_initial':
-
 			$f_and_l_initial = '';
 
 			if ( um_user( 'first_name' ) && um_user( 'last_name' ) ) {
-				$initial = um_user( 'last_name' );
+				$initial         = um_user( 'last_name' );
 				$f_and_l_initial = um_user( 'first_name' ) . ' ' . $initial[0];
 			} else {
 				$f_and_l_initial = um_profile( $data );
 			}
 
-			$name = UM()->validation()->safe_name_in_url( $f_and_l_initial );
-			return $name;
-
-			break;
+			return UM()->validation()->safe_name_in_url( $f_and_l_initial );
 
 		case 'display_name':
-
 			$op = UM()->options()->get( 'display_name' );
 
 			$name = '';
@@ -2526,19 +2561,16 @@ function um_user( $data, $attrs = null ) {
 				}
 			}
 
-
-			if ( $op == 'field' && UM()->options()->get( 'display_name_field' ) != '' ) {
+			if ( 'field' === $op && '' !== UM()->options()->get( 'display_name_field' ) ) {
+				$name   = '';
 				$fields = array_filter( preg_split( '/[,\s]+/', UM()->options()->get( 'display_name_field' ) ) );
-				$name = '';
-
 				foreach ( $fields as $field ) {
 					if ( um_profile( $field ) ) {
-
-						$field_value = maybe_unserialize( um_profile( $field ) );
+						$field_value = um_maybe_unserialize( um_profile( $field ) );
 						$field_value = is_array( $field_value ) ? implode( ',', $field_value ) : $field_value;
 
 						$name .= $field_value . ' ';
-					} elseif ( um_user( $field ) && $field != 'display_name' && $field != 'full_name' ) {
+					} elseif ( 'display_name' !== $field && 'full_name' !== $field && um_user( $field ) ) {
 						$name .= um_user( $field ) . ' ';
 					}
 				}
@@ -2568,23 +2600,16 @@ function um_user( $data, $attrs = null ) {
 			 */
 			return apply_filters( 'um_user_display_name_filter', $name, um_user( 'ID' ), ( $attrs == 'html' ) ? 1 : 0 );
 
-			break;
-
 		case 'role_select':
 		case 'role_radio':
-
 			return UM()->roles()->get_role_name( UM()->roles()->get_editable_priority_user_role( um_user( 'ID' ) ) );
-			break;
 
 		case 'submitted':
 			$array = um_profile( $data );
 			if ( empty( $array ) ) {
 				return '';
 			}
-			$array = maybe_unserialize( $array );
-
-			return $array;
-			break;
+			return um_maybe_unserialize( $array );
 
 		case 'password_reset_link':
 			// Avoid using and make it directly with `UM()->password()->reset_url( $user_id )`
@@ -2606,10 +2631,8 @@ function um_user( $data, $attrs = null ) {
 				esc_attr( $data['default'] ),
 				'if ( ! this.getAttribute(\'data-load-error\') ){ this.setAttribute(\'data-load-error\', \'1\');this.setAttribute(\'src\', this.getAttribute(\'data-default\'));}'
 			);
-			break;
 
 		case 'cover_photo':
-
 			$is_default = false;
 
 			if ( um_profile( 'cover_photo' ) ) {
@@ -2617,7 +2640,7 @@ function um_user( $data, $attrs = null ) {
 			} elseif ( um_profile( 'synced_cover_photo' ) ) {
 				$cover_uri = um_profile( 'synced_cover_photo' );
 			} else {
-				$cover_uri = um_get_default_cover_uri();
+				$cover_uri  = um_get_default_cover_uri();
 				$is_default = true;
 			}
 
@@ -2649,24 +2672,13 @@ function um_user( $data, $attrs = null ) {
 
 			$cover_html = $cover_uri ? '<img src="' . esc_attr( $cover_uri ) . '" alt="' . esc_attr( $alt ) . '" loading="lazy" />' : '';
 
-			$cover_html = apply_filters( 'um_user_cover_photo_html__filter', $cover_html, $cover_uri, $alt, $is_default, $attrs );
-			return $cover_html;
-
-			break;
+			return apply_filters( 'um_user_cover_photo_html__filter', $cover_html, $cover_uri, $alt, $is_default, $attrs );
 
 		case 'user_url':
-
-			$value = um_profile( $data );
-
-			return $value;
-
-			break;
-
+			return um_profile( $data );
 
 	}
-
 }
-
 
 /**
  * Get server protocol

@@ -5,8 +5,8 @@ Contributors: ultimatemember, champsupertramp, nsinelnikov
 Tags: community, member, membership, user-profile, user-registration
 Requires PHP: 7.0
 Requires at least: 6.2
-Tested up to: 7.0
-Stable tag: 2.12.1
+Tested up to: 7.2
+Stable tag: 2.14.4
 License: GPLv3
 License URI: http://www.gnu.org/licenses/gpl-3.0.txt
 
@@ -167,95 +167,230 @@ No specific extensions are needed. But we highly recommended keep active these P
 
 IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSION 2.6.7 PATCHES SECURITY PRIVILEGE ESCALATION VULNERABILITY. PLEASE SEE [THIS ARTICLE](https://docs.ultimatemember.com/article/1866-security-incident-update-and-recommended-actions) FOR MORE INFORMATION
 
-= 2.12.1 2026-07-06 =
+= 2.14.4 2026-12-23 =
 
 **Enhancements**
 
-* Added: Ability to handle local website URLs resources (image, audio, video from Media Library, 3rd-party local URLs embed to iframe) in the oEmbed-type field value.
-* Added: The API key field type for the settings fields.
+* Added: Filter hook `um_rest_global_access_is_restricted` for changing which REST API requests are restricted by the "Global Site Access" setting.
 
 **Bugfixes**
 
-* Fixed: Security issue, CVE ID: CVE-2026-4248. Extern blacklist filter for convert_tag replace placeholders function. (Additional keys were researched by Hrro. This info added for the Wordfence team if they need this information).
-* Fixed: Security issue when accidentally `manage_options` level user role can be listed in the User Role dropdown on the registration/edit profile forms. (Researched by Haitam Lazaar).
-* Fixed: Set <iframe> size proportions during responsive handlers.
-* Fixed: mousewheel action during member directory loading and overlay is displayed.
-* Fixed: WP_Styles notice due to not loaded `um_modal` styles.
-* Fixed: oEmbed-type field styles.
+* Fixed: Security issue related to Stored Cross-Site Scripting via the `data-element` and `data-parent` attributes of the dropdown menus. The attribute values are used only as selectors and are never parsed as HTML. (Reported via Patchstack).
+* Fixed: CVE-2026-157105 security issue. The "Global Site Access" restriction for not logged-in users is applied to the REST API routes with the site content. (Reported by Joshua Martinelle, Tenable).
+* Fixed: CVE-2026-157106 security issue. Files uploaded to the owner-only profile fields can't be downloaded by other members, and these fields aren't displayed to them in the member directories. (Reported by Joshua Martinelle, Tenable).
+* Fixed: Profile dropdown menus (`.um-dropdown`) are handled only inside the Ultimate Member containers (`.um`), and an invalid selector in one menu no longer breaks other menus on the page.
 
-**Note: Cached and optimized/minified assets(JS/CSS) must be flushed/re-generated after the upgrade**
+= 2.14.3 2026-11-25 =
 
-= 2.12.0 2026-06-12 =
+**Enhancements**
+
+* Added: Filter hooks `um_reset_password_invalid_nonce_redirect_url` and `um_change_password_invalid_nonce_redirect_url` for changing the redirect URL when the Password Reset or Change Password form nonce isn't verified.
+* Added: `UM()->form()->preview` property for checking the form preview context in wp-admin > Ultimate Member > Forms.
 
 **Bugfixes**
 
-* Fixed: Security issue, CVE ID: CVE-2026-7761.
-  ** Restricted `get_directory_by_hash()` function to only match posts with post_type='um_directory' and publish post status.
-  ** Used `0 === strpos()` instead of `strstr()` for getting proper post_data.
-  ** Added condition for getting only allowed fields in tagline_fields and reveal_fields to `build_user_card_data()`.
-* Fixed: Security issue, CVE ID: CVE-2026-8489.
-  ** Used WordPress native `wp_kses()` escaper for displaying user_description field. Used WordPress native `make_clickable()` function to make raw links clickable.
-* Fixed: Security issue, CVE ID: CVE-2026-xxxx. Make the role and status visible for the user who can edit these users in the request. Reported by [Ben Tamam](bentamam.github.io).
-* Fixed: Remove UM option function when the option value equals "0".
+* Fixed: Security issue related to Stored Cross-Site Scripting via the Rating field. Escaped the rating field value in the `data-score` attribute. (Reported by Dthangws via Patchstack).
+* Fixed: Security issue related to PHP Object Injection. Replaced WordPress native `maybe_unserialize()` with `um_maybe_unserialize()` across the codebase. (Reported by Ganjikunta Venkata Shashank via Patchstack).
+* Fixed: Security issue related to Cross-Site Request Forgery in the Password Reset and Change Password forms. Added nonce verification and limited the submitted POST data to the expected fields only.
+* Fixed: Sensitive data exposure when the profile name update fails. Removed the debug output from `wp_die()`, the error is logged now and a user-friendly message is displayed instead.
+* Fixed: Form preview detection for the logged-in users' registration form in wp-admin. Replaced the POST-based `act_id` check with `UM()->form()->preview`.
+* Fixed: Account > Change Password tab validation. Password confirmation errors are displayed under the proper field, and the password change request limit is checked in the Account form handler.
+* Fixed: Password reset key validation. Separated it from the form handling into the `UM()->password()->set_password_mode()` method.
+
+**Templates Requiring Update**
+
+* password-change.php
+* password-reset.php
 
 **Deprecated**
 
-* Temporary deprecated: UM REST API. Legacy feature that has to be refactored. Will be refactored and re-released soon.
+* Deprecated: `UM()->password()->is_reset_request()` and `UM()->password()->is_change_request()` methods. The forms are handled by the new `UM()->password()->handle_reset_password_form()` and `UM()->password()->handle_change_password_form()` methods.
+* Removed: `UM()->password()->form_init()` method. Use `UM()->password()->set_password_mode()` instead.
+* Changed: The `um_change_password_errors_hook` validation callback is used only for the Password Reset shortcode form now. The Account > Change Password tab is validated in `um_submit_account_errors_hook`.
+
+= 2.14.2 2026-11-02 =
+
+**Bugfixes**
+
+* Fixed: CVE-2026-116621 security issue. Used different escapers (`esc_html()` or `wp_kses()` with `user_input` allowed HTML tags) based on the enabled HTML field option.
+* Fixed: Account submission. Typo in variable naming.
+
+= 2.14.1 2026-10-22 =
+
+**Bugfixes**
+
+* Fixed: CVE-2026-107625 security issue. Added confirmation prompt for external links and improve localization support in frontend scripts. (Reported by Wordfence).
+* Fixed: Reading the icons' list via `UM()->setup()->get_icons_list()`. This function provides a static in-memory fallback if the DB option is missing or unreadable.
+
+= 2.14.0 2026-09-29 =
+
+**Enhancements**
+
+* Added: `$form_id` parameter to the action hooks `um_before_form`, `um_before_{$mode}_fields`, `um_main_{$mode}_fields`, `um_after_form_fields`, `um_after_{$mode}_fields` and `um_after_form`.
+* Added: Action hook `um_before_render_dynamic_modal_content` for 3rd-party integration when the admin popup is opened.
+* Added: Filter hooks `um_email_validation_real_error_codes` and `um_email_validation_error_message` for 3rd-party integration to change or make visible the real error message for email fields validation.
+* Added: Threads field support in the UM Forms and Social Icons meta-row.
+
+**Bugfixes**
+
+* Fixed: Security issue related to an unauthenticated PHP Object Injection vulnerability. (Reported by Ananda Dhakal (Patchstack)). Added `um_maybe_unserialize()` function.
+* Fixed: Security issue related to administrator Stored SQL Injection via Directory Search-Field Identifiers. (Reported by Ananda Dhakal (Patchstack)). Added sanitizing for the searching fields in the member directory.
+* Fixed: Security issue related to an unauthenticated Improper Enforcement of Behavioral Workflow vulnerability. (Reported by Ananda Dhakal (Patchstack)). Added unique nonce fields and attributes for requests.
+* Fixed: CVE-2026-96270 security issue. Added sanitizing for the form_id attribute during the Ultimate Member forms submission. (Reported by Wordfence).
+* Fixed: CVE-2026-93428 security issue. Fixed fields privacy when displaying the User Profile fields. (Reported by Wordfence).
+* Fixed: Security issue related to Privilege Escalation. Fixed user account submission and nonce security. Reset the user if it hasn't the ability to download the file. (Reported by Intrudify (Patchstack)).
+* Fixed: `is_url()` validation for the social links fields.
+* Fixed: `unique_email` validation. Parse primary and secondary email fields to make the email unique between them.
+
+**Templates Requiring Update**
+
+* profile/comments.php
+* profile/posts.php
+* login.php
+* members.php
+* profile.php
+* register.php
+
+**Deprecated**
+
+* Deprecated: `UM()->check_ajax_nonce` and `UM()->admin()->check_ajax_nonce()` functions. Use WordPress native `wp_verify_nonce()`, `check_admin_referer()` and `check_ajax_referer()` instead with unique nonce field values. Left them now for backward compatibility.
+* Deprecated: Using `um_admin_scripts.nonce` and `um_scripts.nonce` localized data in UM scripts. Left them still localized for backward compatibility.
+* Deprecated: JS common action for `'.um-ajax-action'` class. It's not used anymore in UM core and extensions and can be removed the same as AJAX handler for `um_muted_action`.
+* Deprecated: Action hook `um_run_ajax_function__{$hook}` used in the `um_muted_action` handler.
+* Marked as deprecate soon: `in_group` attribute for the fields in the UM Forms builder.
+
+**Note: Cached and optimized/minified assets(JS/CSS) must be flushed/re-generated after the upgrade**
+
+= 2.13.1 2026-09-15 =
+
+**Enhancements**
+
+* Added: Fallback for `wp-cli/wp-config-transformer` library if the wp-config.php file isn't writable.
+* Added: Filter hook `um_members_directory_filter_text` 3rd parameter `$is_default` to check if it's admin filtering or frontend query.
+* Added: 'Administrative capabilities ban' option enabled by default after the first installation.
+* Optimized: Slow SQL query for batch empty account status check.
+* Optimized: Redundant SQL calls when editing the Profile page with callback dropdowns. Cached usermeta existence checks per user and key during a single load (Reported by @MissVeronica, author @faisalahammad).
+
+**Bugfixes**
+
+* Fixed: Security issue related to an unauthenticated visitor can store JavaScript that runs in an administrator's session, through their own profile name. (Reported by Karthik Ramakrishnan and WPScan team). Fixed `um_convert_tags()` function and applied the escapers throughout the placeholder replacement.
+* Fixed: Using LIKE compare for the text-type filters with custom usermeta table (Reported by @MissVeronica, author @faisalahammad).
+* Fixed: "Can user edit this field?" field setting displaying only for the User Profile form fields.
+* Fixed: Getting the pages list in the wp-admin UM > Settings > General > Pages section.
+* Fixed: Displaying the field-type time on the User Profile page.
+* Fixed: Using `illegal_user_logins` for the current admin user with the username specified in the illegal user logins list.
+
+**Deprecated**
+
+* Deprecated: Filter hook `um_members_directory_filter_text_meta_value` is fully deprecated, replacement isn't required for the text-type filter field.
+
+= 2.13.0 2026-08-24 =
+
+**Enhancements**
+
+* Added: Using `illegal_user_logins` filter to sanitize the `user_login` field value during registration or upgrade.
+* Added: Using `wp-cli/wp-config-transformer` library to set Ultimate Member > API keys settings constants in wp-config.php instead of storing them in DB.
+* Added: New user-capabilities functions `UM()->common()->users()->can_view_user()`, `UM()->common()->users()->get_privacy_setting()`, `UM()->common()->users()->is_user_profile_private()`, `UM()->common()->users()->get_restricted_privacy_notice()`, `UM()->common()->users()->can_view_private_user_profile()`, `UM()->common()->users()->can_view_user_profile()`. The future replacement for the `um_can_view_profile()` helper with different cases to check.
+* Updated: Version of the WordPress native excluded functions to avoid the using them in the callbacks.
+
+**Bugfixes**
+
+* Fixed: `WP_Filesystem()` initialization optimization. Init `WP_Filesystem()` only once when it's necessary.
+* Fixed: Redirect on non-main queries (breaks Spectra and block themes). Added conditional check for the main query (based on @faisalahammad suggestions).
+* Fixed: Registration form infinite loop - gdpr-register.php calls `the_content` recursively causing PHP fatal error. Excluded predefined UM pages and pages with [ultimatemember] shortcode from the list, render empty content for such pages if they are already selected to avoid PHP error (based on @faisalahammad suggestions).
+* Fixed: Causes site-wide `rest_cookie_invalid_nonce` on all authenticated REST requests. Refactored admin notice handling to enhance security and flexibility. Removed using localized `um_admin_scripts.nonce` globally on wp-admin. It's localized only on UM wp-admin pages. (based on @michaeldavisdcpersonal report and @faisalahammad suggestions).
+* Fixed: Security issue when an unauthenticated visitor can read the content of comments awaiting moderation. (Reported by Alessandro Greco (Aleff) and Giovambattista Ianni, University of Calabria (UNICAL)).
+* Fixed: Security issue related to an unauthenticated privilege escalation through the profile form role field. (Reported by Jakub Herman).
+* Fixed: Security issue, CVE ID: CVE-2026-18547. Used 'user_input' allowed a tag list to sanitize HTML-enabled textarea fields. Deprecated Pickadate.JS and Pickatime.JS libraries for User Forms fields.
+* Fixed: Member Directory type-button styles.
+* Fixed: Added fallback for the date and time fields to show date and time using the WordPress native format.
+
+**Templates Requiring Update**
+
+* gdpr-register.php
+* profile.php
+
+**Deprecated**
+
+* Deprecated: Pickadate.JS and Pickatime.JS libraries for User Forms fields. Used HTML native `<input type="date" />` and `<input type="time" />` instead.
+
+**Note: Cached and optimized/minified assets(JS/CSS) must be flushed/re-generated after the upgrade**
 
 [See changelog for all versions](https://plugins.svn.wordpress.org/ultimate-member/trunk/changelog.txt).
 
 == Upgrade Notice ==
 
+= 2.14.4 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.14.3 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.14.2 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.14.1 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.14.0 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.13.1 =
+This version fixes a security-related bug. Upgrade immediately.
+
+= 2.13.0 =
+This version fixes a security-related bug. Upgrade immediately.
+
 = 2.12.1 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.12.0 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.11.3 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.11.2 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.11.1 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.10.4 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.10.2 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.10.1 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.10.0 =
-Increased the minimum PHP and WordPress requirements. The plugin now requires at least PHP 7.0 and WordPress 6.2. This version fixes a security related bug. Upgrade immediately.
+Increased the minimum PHP and WordPress requirements. The plugin now requires at least PHP 7.0 and WordPress 6.2. This version fixes a security-related bug. Upgrade immediately.
 
 = 2.9.2 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.9.0 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.8.7 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.8.5 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.8.4 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.8.3 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
 
 = 2.6.7 =
 This version fixes a privilege escalation vulnerability used through UM Forms. Known in the wild that vulnerability allowed strangers to create administrator-level WordPress users. Please update immediately and check all administrator-level users on your website.
 
 = 2.6.5 =
-This version fixes a security related bug. Upgrade immediately. Version <= 2.6.4 has a privilege escalation vulnerability with administrator-level users.
+This version fixes a security-related bug. Upgrade immediately. Version <= 2.6.4 has a privilege escalation vulnerability with administrator-level users.
 
 = 2.6.4 =
-This version fixes a security related bug. Upgrade immediately.
+This version fixes a security-related bug. Upgrade immediately.
