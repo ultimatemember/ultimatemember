@@ -127,7 +127,7 @@ function um_send_registration_notification( $user_id ) {
 		'tags'          => array(
 			'{submitted_registration}',
 		),
-		'tags_replace'  => um_user_submitted_registration_formatted(),
+		'tags_replace'  => wp_kses_post( um_user_submitted_registration_formatted() ),
 	);
 
 	$emails = um_multi_admin_email();
@@ -740,7 +740,7 @@ function um_registration_save_files( $user_id, $args, $form_data ) {
 
 	$files = array();
 
-	$fields = maybe_unserialize( $form_data['custom_fields'] );
+	$fields = um_maybe_unserialize( $form_data['custom_fields'] );
 	if ( ! empty( $fields ) && is_array( $fields ) ) {
 		foreach ( $fields as $key => $array ) {
 			if ( isset( $args['submitted'][ $key ] ) ) {
