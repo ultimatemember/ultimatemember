@@ -1,5 +1,11 @@
 ﻿== Changelog ==
 
+= 2.15.0 =
+
+* Bugfixes:
+
+  - Fixed: Added an upgrade routine to update the stored country names in forms and user profiles after the "Türkiye" and "North Macedonia" renames.
+
 = 2.14.4 December 23, 2026 =
 
 * Enhancements:

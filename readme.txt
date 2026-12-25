@@ -167,6 +167,12 @@ No specific extensions are needed. But we highly recommended keep active these P
 
 IMPORTANT: PLEASE UPDATE THE PLUGIN TO AT LEAST VERSION 2.6.7 IMMEDIATELY. VERSION 2.6.7 PATCHES SECURITY PRIVILEGE ESCALATION VULNERABILITY. PLEASE SEE [THIS ARTICLE](https://docs.ultimatemember.com/article/1866-security-incident-update-and-recommended-actions) FOR MORE INFORMATION
 
+= 2.15.0 =
+
+**Bugfixes**
+
+* Fixed: Added an upgrade routine to update the stored country names in forms and user profiles after the "Türkiye" and "North Macedonia" renames.
+
 = 2.14.4 2026-12-23 =
 
 **Enhancements**
