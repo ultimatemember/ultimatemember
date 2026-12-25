@@ -99,7 +99,7 @@ function um_submit_form_errors_hook_login_custom_fields( $submitted_data, $form_
 		return;
 	}
 
-	$fields = maybe_unserialize( $form_data['custom_fields'] );
+	$fields = um_maybe_unserialize( $form_data['custom_fields'] );
 	if ( empty( $fields ) || ! is_array( $fields ) ) {
 		return;
 	}
