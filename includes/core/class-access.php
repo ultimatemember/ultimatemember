@@ -2,8 +2,11 @@
 namespace um\core;
 
 use WP_Comment_Query;
+use WP_Error;
 use WP_Post;
 use WP_Query;
+use WP_REST_Request;
+use WP_REST_Server;
 use WP_Term_Query;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -80,6 +83,10 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 			add_action( 'um_access_check_blog_page_settings', array( &$this, 'um_access_check_blog_page_settings' ) );
 			add_action( 'um_access_check_individual_term_settings', array( &$this, 'um_access_check_individual_term_settings' ) );
 			add_action( 'um_access_check_global_settings', array( &$this, 'um_access_check_global_settings' ) );
+
+			// "Global Site Access" for the REST API requests, they never reach the `template_redirect` hook.
+			// Run after the WordPress native handlers, when the current user is already validated by the REST nonce.
+			add_filter( 'rest_authentication_errors', array( $this, 'init_rest_global_access' ), 1000 );
 
 			// Don't change hook and priority, because hooks for filtering queries are run before `init`.
 			add_action( 'plugins_loaded', array( &$this, 'initialize_hooks' ), 1 );
@@ -1894,6 +1901,129 @@ if ( ! class_exists( 'um\core\Access' ) ) {
 
 			if ( $this->redirect_handler ) {
 				um_safe_redirect( $this->redirect_handler );
+			}
+
+			return false;
+		}
+
+		/**
+		 * Init "Global Site Access" restriction for the REST API requests.
+		 *
+		 * The `rest_authentication_errors` hook is fired only when the REST API request is served. So the internal
+		 * `rest_do_request()` calls on the accessible pages, in WP Cron or WP-CLI aren't restricted.
+		 *
+		 * @since 2.14.4
+		 *
+		 * @param WP_Error|null|true $errors Authentication result. It isn't changed here.
+		 *
+		 * @return WP_Error|null|true
+		 */
+		public function init_rest_global_access( $errors ) {
+			add_filter( 'rest_pre_dispatch', array( $this, 'restrict_rest_global_access' ), 9999, 3 );
+
+			return $errors;
+		}
+
+		/**
+		 * Apply "Global Site Access > Site accessible to Logged In Users" to the REST API routes with the site content.
+		 *
+		 * @since 2.14.4
+		 *
+		 * @param mixed           $result  Response to replace the requested version with.
+		 * @param WP_REST_Server  $server  Server instance.
+		 * @param WP_REST_Request $request Request used to generate the response.
+		 *
+		 * @return mixed
+		 */
+		public function restrict_rest_global_access( $result, $server, $request ) {
+			// The response to the OPTIONS request (e.g. CORS preflight) contains only the route schema.
+			if ( 'OPTIONS' === $request->get_method() || ! $this->is_site_restricted_for_current_user() ) {
+				return $result;
+			}
+
+			$is_restricted = $this->is_rest_content_route( $request->get_route() );
+			/**
+			 * Filters whether the REST API request is restricted by the "Global Site Access" setting.
+			 *
+			 * It's fired only for the visitors who don't have access to the site. By default, all `wp/v2` routes, the
+			 * routes of post types and taxonomies with a custom REST namespace and the oEmbed route are restricted.
+			 * Routes of other plugins (e.g. webhooks and contact forms) aren't restricted.
+			 *
+			 * @param {bool}            $is_restricted Whether the request is restricted.
+			 * @param {WP_REST_Request} $request       REST API request.
+			 *
+			 * @return {bool} Whether the request is restricted.
+			 *
+			 * @since 2.14.4
+			 * @hook um_rest_global_access_is_restricted
+			 *
+			 * @example <caption>Leave the categories route accessible to everyone.</caption>
+			 * function my_um_rest_global_access_is_restricted( $is_restricted, $request ) {
+			 *     return '/wp/v2/categories' === $request->get_route() ? false : $is_restricted;
+			 * }
+			 * add_filter( 'um_rest_global_access_is_restricted', 'my_um_rest_global_access_is_restricted', 10, 2 );
+			 */
+			$is_restricted = apply_filters( 'um_rest_global_access_is_restricted', $is_restricted, $request );
+			if ( ! $is_restricted ) {
+				return $result;
+			}
+
+			// Return the response object, because WordPress doesn't convert WP_Error here for the batch requests.
+			return rest_convert_error_to_response(
+				new WP_Error(
+					'um_rest_site_restricted',
+					__( 'You must be logged in to access this content.', 'ultimate-member' ),
+					array( 'status' => rest_authorization_required_code() )
+				)
+			);
+		}
+
+		/**
+		 * Check if the site is accessible to logged-in users only and the current visitor doesn't have access.
+		 *
+		 * @since 2.14.4
+		 *
+		 * @return bool
+		 */
+		private function is_site_restricted_for_current_user() {
+			if ( 2 !== absint( UM()->options()->get( 'accessible' ) ) ) {
+				return false;
+			}
+
+			if ( ! is_user_logged_in() ) {
+				return true;
+			}
+
+			// The same as on the front end: a multisite user without a role on the current site doesn't have access.
+			return is_multisite() && ! is_super_admin() && ! UM()->roles()->get_priority_user_role( get_current_user_id() );
+		}
+
+		/**
+		 * Check if the REST API route returns the site content: posts, terms, comments, users, etc.
+		 *
+		 * @since 2.14.4
+		 *
+		 * @param string $route REST API route.
+		 *
+		 * @return bool
+		 */
+		private function is_rest_content_route( $route ) {
+			$content_routes = array( '/wp/v2', '/oembed/1.0/embed' );
+			// Post types and taxonomies can be registered with a custom REST namespace.
+			foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+				$content_routes[] = rest_get_route_for_post_type_items( $post_type );
+			}
+			foreach ( get_taxonomies( array( 'show_in_rest' => true ) ) as $taxonomy ) {
+				$content_routes[] = rest_get_route_for_taxonomy_items( $taxonomy );
+			}
+
+			// WordPress matches the REST API routes case-insensitively and with the `$` regex anchor, which also matches
+			// before a trailing newline.
+			$route = trailingslashit( strtolower( rtrim( $route, "\n" ) ) );
+			foreach ( array_unique( array_filter( $content_routes ) ) as $content_route ) {
+				if ( 0 === strpos( $route, trailingslashit( strtolower( $content_route ) ) ) ) {
+					return true;
+				}
 			}
 
 			return false;
