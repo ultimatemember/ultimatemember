@@ -11,18 +11,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 function um_submit_account_errors_hook( $args ) {
 	global $current_user;
 
-	if ( ! isset( $args['_um_account'] ) && ! isset( $args['_um_account_tab'] ) ) {
+	if ( ! um_is_predefined_page( 'account' ) && ! isset( $args['_um_account'] ) && ! isset( $args['_um_account_tab'] ) ) {
 		return;
 	}
 
+	if ( ! is_user_logged_in() ) {
+		return;
+	}
+
+	$user_id = get_current_user_id();
+
 	$tab = sanitize_key( $args['_um_account_tab'] );
 
-	if ( ! wp_verify_nonce( $args[ 'um_account_nonce_' . $tab ], 'um_update_account_' . $tab ) ) {
+	if ( ! wp_verify_nonce( $args[ 'um_account_nonce_' . $tab ], "um_update_account_$tab-$user_id" ) ) {
 		UM()->form()->add_error( 'um_account_security', __( 'Are you hacking? Please try again!', 'ultimate-member' ) );
 	}
 
 	switch ( $tab ) {
-		case 'delete': {
+		case 'delete':
 			// delete account
 			if ( UM()->account()->current_password_is_required( 'delete' ) ) {
 				if ( strlen( trim( $args['single_user_password'] ) ) === 0 ) {
@@ -35,12 +41,9 @@ function um_submit_account_errors_hook( $args ) {
 			}
 
 			UM()->account()->current_tab = 'delete';
-
 			break;
-		}
 
-		case 'password': {
-
+		case 'password':
 			// change password
 			UM()->account()->current_tab = 'password';
 
@@ -58,7 +61,7 @@ function um_submit_account_errors_hook( $args ) {
 			}
 
 			if ( empty( $args['confirm_user_password'] ) ) {
-				UM()->form()->add_error( 'user_password', __( 'Password confirmation is required', 'ultimate-member' ) );
+				UM()->form()->add_error( 'confirm_user_password', __( 'Password confirmation is required', 'ultimate-member' ) );
 				return;
 			}
 
@@ -68,66 +71,71 @@ function um_submit_account_errors_hook( $args ) {
 				return;
 			}
 
-			if ( ! empty( $args['user_password'] ) && ! empty( $args['confirm_user_password'] ) ) {
+			if ( $args['user_password'] !== $args['confirm_user_password'] ) {
+				UM()->form()->add_error( 'confirm_user_password', __( 'Your new password does not match', 'ultimate-member' ) );
+				return;
+			}
 
-				if ( UM()->account()->current_password_is_required( 'password' ) ) {
-					if ( empty( $args['current_user_password'] ) ) {
-						UM()->form()->add_error( 'current_user_password', __( 'This is not your password', 'ultimate-member' ) );
-						return;
-					} else {
-						if ( ! wp_check_password( $args['current_user_password'], $current_user->data->user_pass, $current_user->data->ID ) ) {
-							UM()->form()->add_error( 'current_user_password', __( 'This is not your password', 'ultimate-member' ) );
-							return;
-						}
-					}
-				}
-
-				if ( $args['user_password'] && $args['user_password'] !== $args['confirm_user_password'] ) {
-					UM()->form()->add_error( 'user_password', __( 'Your new password does not match', 'ultimate-member' ) );
+			if ( UM()->account()->current_password_is_required( 'password' ) ) {
+				if ( empty( $args['current_user_password'] ) ) {
+					UM()->form()->add_error( 'current_user_password', __( 'This is not your password', 'ultimate-member' ) );
 					return;
 				}
 
-				if ( UM()->options()->get( 'require_strongpass' ) ) {
-					$min_length = UM()->options()->get( 'password_min_chars' );
-					$min_length = ! empty( $min_length ) ? $min_length : 8;
-					$max_length = UM()->options()->get( 'password_max_chars' );
-					$max_length = ! empty( $max_length ) ? $max_length : 30;
-
-					if ( is_user_logged_in() ) {
-						um_fetch_user( get_current_user_id() );
-					}
-
-					$user_login = um_user( 'user_login' );
-					$user_email = um_user( 'user_email' );
-
-					if ( mb_strlen( wp_unslash( $args['user_password'] ) ) < $min_length ) {
-						UM()->form()->add_error( 'user_password', sprintf( __( 'Your password must contain at least %d characters', 'ultimate-member' ), $min_length ) );
-					}
-
-					if ( mb_strlen( wp_unslash( $args['user_password'] ) ) > $max_length ) {
-						UM()->form()->add_error( 'user_password', sprintf( __( 'Your password must contain less than %d characters', 'ultimate-member' ), $max_length ) );
-					}
-
-					if ( strpos( strtolower( $user_login ), strtolower( $args['user_password'] )  ) > -1 ) {
-						UM()->form()->add_error( 'user_password', __( 'Your password cannot contain the part of your username', 'ultimate-member' ) );
-					}
-
-					if ( strpos( strtolower( $user_email ), strtolower( $args['user_password'] )  ) > -1 ) {
-						UM()->form()->add_error( 'user_password', __( 'Your password cannot contain the part of your email address', 'ultimate-member' ) );
-					}
-
-					$strong_pass_result = UM()->validation()->strong_pass( $args['user_password'] );
-					if ( true !== $strong_pass_result ) {
-						UM()->form()->add_error( 'user_password', $strong_pass_result );
-					}
+				if ( ! wp_check_password( $args['current_user_password'], $current_user->data->user_pass, $current_user->data->ID ) ) {
+					UM()->form()->add_error( 'current_user_password', __( 'This is not your password', 'ultimate-member' ) );
+					return;
 				}
 			}
 
+			if ( UM()->options()->get( 'change_password_request_limit' ) ) {
+				$transient_id       = '_um_change_password_rate_limit__' . $user_id;
+				$last_request       = get_transient( $transient_id );
+				$request_limit_time = apply_filters( 'um_change_password_attempt_limit_interval', 30 * MINUTE_IN_SECONDS );
+				if ( ! $last_request ) {
+					set_transient( $transient_id, time(), $request_limit_time );
+				} else {
+					UM()->form()->add_error( 'user_password', __( 'Unable to change password because of password change limit. Please try again later.', 'ultimate-member' ) );
+					return;
+				}
+			}
+
+			if ( UM()->options()->get( 'require_strongpass' ) ) {
+				$min_length = UM()->options()->get( 'password_min_chars' );
+				$min_length = ! empty( $min_length ) ? $min_length : 8;
+				$max_length = UM()->options()->get( 'password_max_chars' );
+				$max_length = ! empty( $max_length ) ? $max_length : 30;
+
+				um_fetch_user( get_current_user_id() );
+
+				$user_login = um_user( 'user_login' );
+				$user_email = um_user( 'user_email' );
+
+				if ( mb_strlen( wp_unslash( $args['user_password'] ) ) < $min_length ) {
+					UM()->form()->add_error( 'user_password', sprintf( __( 'Your password must contain at least %d characters', 'ultimate-member' ), $min_length ) );
+				}
+
+				if ( mb_strlen( wp_unslash( $args['user_password'] ) ) > $max_length ) {
+					UM()->form()->add_error( 'user_password', sprintf( __( 'Your password must contain less than %d characters', 'ultimate-member' ), $max_length ) );
+				}
+
+				if ( strpos( strtolower( $user_login ), strtolower( $args['user_password'] ) ) > -1 ) {
+					UM()->form()->add_error( 'user_password', __( 'Your password cannot contain the part of your username', 'ultimate-member' ) );
+				}
+
+				if ( strpos( strtolower( $user_email ), strtolower( $args['user_password'] ) ) > -1 ) {
+					UM()->form()->add_error( 'user_password', __( 'Your password cannot contain the part of your email address', 'ultimate-member' ) );
+				}
+
+				$strong_pass_result = UM()->validation()->strong_pass( $args['user_password'] );
+				if ( true !== $strong_pass_result ) {
+					UM()->form()->add_error( 'user_password', $strong_pass_result );
+				}
+			}
 			break;
-		}
 
 		case 'account':
-		case 'general': {
+		case 'general':
 			// errors on general tab
 			$account_name_require = UM()->options()->get( 'account_name_require' );
 
@@ -156,33 +164,49 @@ function um_submit_account_errors_hook( $args ) {
 			}
 
 			if ( isset( $args['user_email'] ) ) {
-
 				if ( strlen( trim( $args['user_email'] ) ) === 0 ) {
-					UM()->form()->add_error( 'user_email', __( 'You must provide your email', 'ultimate-member' ) );
+					$message = UM()->validation()->get_email_error_message( __( 'You must provide your email', 'ultimate-member' ), 'email_required', 'user_email', $args, 'account' );
+					UM()->form()->add_error( 'user_email', $message );
 				}
 
 				if ( ! is_email( $args['user_email'] ) ) {
-					UM()->form()->add_error( 'user_email', __( 'Please provide a valid email', 'ultimate-member' ) );
+					$message = UM()->validation()->get_email_error_message( __( 'Please provide a valid email', 'ultimate-member' ), 'email_invalid', 'user_email', $args, 'account' );
+					UM()->form()->add_error( 'user_email', $message );
 				}
 
 				if ( email_exists( $args['user_email'] ) && email_exists( $args['user_email'] ) !== get_current_user_id() ) {
-					UM()->form()->add_error( 'user_email', __( 'Please provide a valid email', 'ultimate-member' ) );
+					$message = UM()->validation()->get_email_error_message( __( 'This email address is already in use', 'ultimate-member' ), 'email_exists', 'user_email', $args, 'account' );
+					UM()->form()->add_error( 'user_email', $message );
+				}
+
+				// Primary emails must also be unique among other users' secondary emails.
+				$users_query_args = array(
+					'fields'     => 'ID',
+					'number'     => 1,
+					'exclude'    => array( get_current_user_id() ),
+					'meta_query' => array(
+						array(
+							'key'   => 'secondary_user_email',
+							'value' => $args['user_email'],
+						),
+					),
+				);
+
+				if ( get_users( $users_query_args ) ) {
+					$message = UM()->validation()->get_email_error_message( __( 'This email address is already used as a secondary email', 'ultimate-member' ), 'email_matches_secondary', 'user_email', $args, 'account' );
+					UM()->form()->add_error( 'user_email', $message );
 				}
 			}
 
 			// check account password
 			if ( UM()->account()->current_password_is_required( 'general' ) ) {
-				if ( strlen( $args['single_user_password'] ) === 0 ) {
+				if ( ! isset( $args['single_user_password'] ) || '' === (string) $args['single_user_password'] ) {
 					UM()->form()->add_error( 'single_user_password', __( 'You must enter your password', 'ultimate-member' ) );
-				} else {
-					if ( ! wp_check_password( $args['single_user_password'], $current_user->data->user_pass, $current_user->data->ID ) ) {
-						UM()->form()->add_error( 'single_user_password', __( 'This is not your password', 'ultimate-member' ) );
-					}
+				} elseif ( ! wp_check_password( $args['single_user_password'], $current_user->data->user_pass, $current_user->data->ID ) ) {
+					UM()->form()->add_error( 'single_user_password', __( 'This is not your password', 'ultimate-member' ) );
 				}
 			}
-
 			break;
-		}
 
 		default:
 			/**
@@ -210,7 +234,6 @@ function um_submit_account_errors_hook( $args ) {
 }
 add_action( 'um_submit_account_errors_hook', 'um_submit_account_errors_hook' );
 
-
 /**
  * Submit account page changes
  *
@@ -221,22 +244,22 @@ function um_submit_account_details( $args ) {
 
 	$current_tab = isset( $args['_um_account_tab'] ) ? sanitize_key( $args['_um_account_tab'] ) : '';
 
-	$user_id = um_user( 'ID' );
+	$user_id = get_current_user_id(); // Account can be submitted only for the current user.
 
-	//change password account's tab
+	// Change password account's tab
 	if ( 'password' === $current_tab && $args['user_password'] && $args['confirm_user_password'] ) {
 		$changes['user_pass'] = trim( $args['user_password'] );
-		$args['user_id']      = get_current_user_id();
+		$args['user_id']      = $user_id;
 
 		UM()->user()->password_changed();
 
 		add_filter( 'send_password_change_email', '__return_false' );
 
-		//clear all sessions with old passwords
-		$user = WP_Session_Tokens::get_instance( $args['user_id'] );
+		// Clear all sessions with old passwords
+		$user = WP_Session_Tokens::get_instance( $user_id );
 		$user->destroy_all();
 
-		wp_set_password( $changes['user_pass'], $args['user_id'] );
+		wp_set_password( $changes['user_pass'], $user_id );
 
 		do_action( 'um_before_signon_after_account_changes', $args );
 
@@ -729,7 +752,7 @@ function um_after_account_privacy( $args ) {
 
 			<?php } ?>
 
-			<a class="um-request-button um-export-data-button" data-action="um-export-data" href="javascript:void(0);">
+			<a href="javascript:void(0);" class="um-request-button um-export-data-button" data-action="um-export-data" data-nonce="<?php echo esc_attr( wp_create_nonce( 'um-request-um-export-data' ) ); ?>">
 				<?php esc_html_e( 'Request data', 'ultimate-member' ); ?>
 			</a>
 		<?php } ?>
@@ -819,7 +842,7 @@ function um_after_account_privacy( $args ) {
 
 			<?php } ?>
 
-			<a class="um-request-button um-erase-data-button" data-action="um-erase-data" href="javascript:void(0);">
+			<a href="javascript:void(0);" class="um-request-button um-erase-data-button" data-action="um-erase-data" data-nonce="<?php echo esc_attr( wp_create_nonce( 'um-request-um-erase-data' ) ); ?>">
 				<?php esc_html_e( 'Request data erase', 'ultimate-member' ); ?>
 			</a>
 		<?php } ?>
@@ -831,17 +854,17 @@ function um_after_account_privacy( $args ) {
 
 
 function um_request_user_data() {
-	UM()->check_ajax_nonce();
-
 	if ( ! isset( $_POST['request_action'] ) ) {
 		wp_send_json_error( __( 'Wrong request.', 'ultimate-member' ) );
 	}
-
-	$user_id        = get_current_user_id();
-	$password       = ! empty( $_POST['password'] ) ? sanitize_text_field( $_POST['password'] ) : '';
-	$user           = get_userdata( $user_id );
-	$hash           = $user->data->user_pass;
 	$request_action = sanitize_key( $_POST['request_action'] );
+
+	check_ajax_referer( 'um-request-' . $request_action );
+
+	$user_id  = get_current_user_id();
+	$password = ! empty( $_POST['password'] ) ? sanitize_text_field( $_POST['password'] ) : '';
+	$user     = get_userdata( $user_id );
+	$hash     = $user->data->user_pass;
 
 	if ( 'um-export-data' === $request_action ) {
 		if ( UM()->account()->current_password_is_required( 'privacy_download_data' ) ) {
