@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function um_country_name_replacements2122() {
+function um_country_name_replacements2150() {
 	// Old country names are kept here to update the data saved before the official renames.
 	return array(
 		'Turkey'                                     => 'Türkiye',
@@ -12,11 +12,11 @@ function um_country_name_replacements2122() {
 }
 
 
-function um_country_name_replace_value2122( $value, $replacements, &$changed ) {
+function um_country_name_replace_value2150( $value, $replacements, &$changed ) {
 	if ( is_array( $value ) ) {
 		$new_value = array();
 		foreach ( $value as $key => $item ) {
-			$item = um_country_name_replace_value2122( $item, $replacements, $changed );
+			$item = um_country_name_replace_value2150( $item, $replacements, $changed );
 
 			// Select option values can be stored as array keys when the options pair mode is enabled.
 			// If both names already exist, keep both keys and values to avoid data loss; the existing
@@ -42,7 +42,7 @@ function um_country_name_replace_value2122( $value, $replacements, &$changed ) {
 }
 
 
-function um_country_field_replace_names2122( &$field, $replacements ) {
+function um_country_field_replace_names2150( &$field, $replacements ) {
 	$changed = false;
 
 	$choice_types    = array( 'select', 'multiselect', 'radio', 'checkbox' );
@@ -53,18 +53,18 @@ function um_country_field_replace_names2122( &$field, $replacements ) {
 	// only meaningful as selectable values on choice-type fields.
 	if ( $is_choice_field ) {
 		if ( array_key_exists( 'options', $field ) ) {
-			$field['options'] = um_country_name_replace_value2122( $field['options'], $replacements, $changed );
+			$field['options'] = um_country_name_replace_value2150( $field['options'], $replacements, $changed );
 		}
 
 		if ( array_key_exists( 'default', $field ) ) {
-			$field['default'] = um_country_name_replace_value2122( $field['default'], $replacements, $changed );
+			$field['default'] = um_country_name_replace_value2150( $field['default'], $replacements, $changed );
 		}
 	}
 
 	$conditional_value_keys = array( 'conditional_value', 'conditional_value1', 'conditional_value2', 'conditional_value3', 'conditional_value4' );
 	foreach ( $conditional_value_keys as $conditional_value_key ) {
 		if ( array_key_exists( $conditional_value_key, $field ) ) {
-			$field[ $conditional_value_key ] = um_country_name_replace_value2122( $field[ $conditional_value_key ], $replacements, $changed );
+			$field[ $conditional_value_key ] = um_country_name_replace_value2150( $field[ $conditional_value_key ], $replacements, $changed );
 		}
 	}
 
@@ -74,7 +74,7 @@ function um_country_field_replace_names2122( &$field, $replacements ) {
 	if ( ! empty( $field['conditions'] ) && is_array( $field['conditions'] ) ) {
 		foreach ( $field['conditions'] as $condition_key => $condition ) {
 			if ( is_array( $condition ) && array_key_exists( 3, $condition ) ) {
-				$field['conditions'][ $condition_key ][3] = um_country_name_replace_value2122( $condition[3], $replacements, $changed );
+				$field['conditions'][ $condition_key ][3] = um_country_name_replace_value2150( $condition[3], $replacements, $changed );
 			}
 		}
 	}
@@ -83,7 +83,7 @@ function um_country_field_replace_names2122( &$field, $replacements ) {
 }
 
 
-function um_country_fields_replace_names2122( &$fields, $replacements ) {
+function um_country_fields_replace_names2150( &$fields, $replacements ) {
 	$metakeys = array();
 
 	if ( empty( $fields ) || ! is_array( $fields ) ) {
@@ -95,7 +95,7 @@ function um_country_fields_replace_names2122( &$fields, $replacements ) {
 			continue;
 		}
 
-		$changed = um_country_field_replace_names2122( $field, $replacements );
+		$changed = um_country_field_replace_names2150( $field, $replacements );
 
 		// custom_dropdown_options_source is a generic callback setting that can power any dynamic
 		// select/multiselect, so it does not identify country fields. Callback-driven fields also
@@ -112,12 +112,12 @@ function um_country_fields_replace_names2122( &$fields, $replacements ) {
 }
 
 
-function um_upgrade_country_fields2122() {
-	UM()->admin()->check_ajax_nonce();
+function um_upgrade_country_fields2150() {
+	check_ajax_referer( 'um_run_package_2.15.0' );
 
 	um_maybe_unset_time_limit();
 
-	$replacements = um_country_name_replacements2122();
+	$replacements = um_country_name_replacements2150();
 
 	// The predefined country field keeps user metadata even when form options are not persisted.
 	$fields_for_upgrade = array( 'country' );
@@ -134,7 +134,7 @@ function um_upgrade_country_fields2122() {
 	foreach ( $forms as $form_id ) {
 		$forms_fields = get_post_meta( $form_id, '_um_custom_fields', true );
 
-		$changed_metakeys = um_country_fields_replace_names2122( $forms_fields, $replacements );
+		$changed_metakeys = um_country_fields_replace_names2150( $forms_fields, $replacements );
 		if ( ! empty( $changed_metakeys ) ) {
 			update_post_meta( $form_id, '_um_custom_fields', $forms_fields );
 			$fields_for_upgrade = array_merge( $fields_for_upgrade, $changed_metakeys );
@@ -143,7 +143,7 @@ function um_upgrade_country_fields2122() {
 
 	$custom_fields = get_option( 'um_fields', array() );
 
-	$changed_metakeys = um_country_fields_replace_names2122( $custom_fields, $replacements );
+	$changed_metakeys = um_country_fields_replace_names2150( $custom_fields, $replacements );
 	if ( ! empty( $changed_metakeys ) ) {
 		update_option( 'um_fields', $custom_fields );
 		$fields_for_upgrade = array_merge( $fields_for_upgrade, $changed_metakeys );
@@ -166,7 +166,7 @@ function um_upgrade_country_fields2122() {
 		}
 
 		$changed        = false;
-		$search_filters = um_country_name_replace_value2122( $search_filters, $replacements, $changed );
+		$search_filters = um_country_name_replace_value2150( $search_filters, $replacements, $changed );
 		if ( $changed ) {
 			update_post_meta( $directory_id, '_um_search_filters', $search_filters );
 		}
@@ -174,18 +174,18 @@ function um_upgrade_country_fields2122() {
 
 	$fields_for_upgrade = array_values( array_unique( $fields_for_upgrade ) );
 
-	update_option( 'um_upgrade_2122_country_fields_for_upgrade', $fields_for_upgrade );
+	update_option( 'um_upgrade_2150_country_fields_for_upgrade', $fields_for_upgrade );
 
 	wp_send_json_success( array( 'message' => __( 'Country fields have been updated successfully', 'ultimate-member' ), 'count' => count( $fields_for_upgrade ) ) );
 }
 
 
-function um_upgrade_usermeta_count2122() {
-	UM()->admin()->check_ajax_nonce();
+function um_upgrade_usermeta_count2150() {
+	check_ajax_referer( 'um_run_package_2.15.0' );
 
 	um_maybe_unset_time_limit();
 
-	$fields_for_upgrade = get_option( 'um_upgrade_2122_country_fields_for_upgrade', array() );
+	$fields_for_upgrade = get_option( 'um_upgrade_2150_country_fields_for_upgrade', array() );
 	if ( ! is_array( $fields_for_upgrade ) ) {
 		$fields_for_upgrade = array();
 	}
@@ -208,8 +208,8 @@ function um_upgrade_usermeta_count2122() {
 }
 
 
-function um_upgrade_usermeta_part2122() {
-	UM()->admin()->check_ajax_nonce();
+function um_upgrade_usermeta_part2150() {
+	check_ajax_referer( 'um_run_package_2.15.0' );
 
 	um_maybe_unset_time_limit();
 
@@ -217,12 +217,12 @@ function um_upgrade_usermeta_part2122() {
 		wp_send_json_error( __( 'Wrong data', 'ultimate-member' ) );
 	}
 
-	$fields_for_upgrade = get_option( 'um_upgrade_2122_country_fields_for_upgrade', array() );
+	$fields_for_upgrade = get_option( 'um_upgrade_2150_country_fields_for_upgrade', array() );
 	if ( empty( $fields_for_upgrade ) || ! is_array( $fields_for_upgrade ) ) {
 		wp_send_json_success( array( 'message' => __( 'Database has been updated successfully', 'ultimate-member' ) ) );
 	}
 
-	$replacements = um_country_name_replacements2122();
+	$replacements = um_country_name_replacements2150();
 
 	$per_page = 100;
 
@@ -254,23 +254,23 @@ function um_upgrade_usermeta_part2122() {
 			$updated_meta = null;
 
 			if ( 'submitted' === $usermeta['meta_key'] ) {
-				$unserialized_meta = maybe_unserialize( $usermeta['meta_value'] );
+				$unserialized_meta = um_maybe_unserialize( $usermeta['meta_value'] );
 				if ( is_array( $unserialized_meta ) ) {
 					$meta_changed = false;
 					foreach ( $fields_for_upgrade as $field_metakey ) {
 						if ( ! isset( $unserialized_meta[ $field_metakey ] ) ) {
 							continue;
 						}
-						$unserialized_meta[ $field_metakey ] = um_country_name_replace_value2122( $unserialized_meta[ $field_metakey ], $replacements, $meta_changed );
+						$unserialized_meta[ $field_metakey ] = um_country_name_replace_value2150( $unserialized_meta[ $field_metakey ], $replacements, $meta_changed );
 					}
 					if ( $meta_changed ) {
 						$updated_meta = $unserialized_meta;
 					}
 				}
 			} else {
-				$unserialized_meta = maybe_unserialize( $usermeta['meta_value'] );
+				$unserialized_meta = um_maybe_unserialize( $usermeta['meta_value'] );
 				$meta_changed      = false;
-				$new_value         = um_country_name_replace_value2122( $unserialized_meta, $replacements, $meta_changed );
+				$new_value         = um_country_name_replace_value2150( $unserialized_meta, $replacements, $meta_changed );
 				if ( $meta_changed ) {
 					$updated_meta = $new_value;
 				}
@@ -291,15 +291,15 @@ function um_upgrade_usermeta_part2122() {
 }
 
 
-function um_upgrade_update_options2122() {
-	UM()->admin()->check_ajax_nonce();
+function um_upgrade_update_options2150() {
+	check_ajax_referer( 'um_run_package_2.15.0' );
 
 	um_maybe_unset_time_limit();
 
 	// delete temporarily option for fields upgrade
-	delete_option( 'um_upgrade_2122_country_fields_for_upgrade' );
+	delete_option( 'um_upgrade_2150_country_fields_for_upgrade' );
 
-	update_option( 'um_last_version_upgrade', '2.12.2' );
+	update_option( 'um_last_version_upgrade', '2.15.0' );
 
 	wp_send_json_success( array( 'message' => __( 'Database has been updated successfully', 'ultimate-member' ) ) );
 }
