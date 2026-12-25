@@ -1,5 +1,11 @@
 ﻿== Changelog ==
 
+= 2.15.0 =
+
+* Bugfixes:
+
+  - Fixed: Unified theme override lookup so sub-templates use the canonical `ultimate-member/templates/` folder, while preserving the legacy flat path. Parent-theme overrides are supported, and custom trusted template directories can be added with the `um_allowed_template_directories` filter. Hardened template includes against arbitrary paths.
+
 = 2.14.4 December 23, 2026 =
 
 * Enhancements:
