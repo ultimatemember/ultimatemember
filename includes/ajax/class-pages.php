@@ -19,6 +19,7 @@ class Pages {
 	 */
 	public function __construct() {
 		add_action( 'wp_ajax_um_get_pages_list', array( $this, 'get_pages_list' ) );
+		add_filter( 'um_admin_settings_get_pages_list_args', array( $this, 'get_pages_list_args' ), 10, 2 );
 
 		add_action( 'wp_ajax_um_search_widget_request', array( $this, 'search_widget_request' ) );
 		add_action( 'wp_ajax_nopriv_um_search_widget_request', array( $this, 'search_widget_request' ) );
@@ -28,7 +29,9 @@ class Pages {
 	 * AJAX callback for getting the pages list
 	 */
 	public function get_pages_list() {
-		check_ajax_referer( 'um-admin-nonce', 'nonce' );
+		$field_id = ! empty( $_GET['field_id'] ) ? sanitize_text_field( $_GET['field_id'] ) : null;
+
+		check_ajax_referer( 'um_page_select' . $field_id );
 
 		// we will pass post IDs and titles to this array
 		$return = array();
@@ -48,23 +51,6 @@ class Pages {
 
 			if ( ! empty( $_GET['search'] ) ) {
 				$query_args['s'] = sanitize_text_field( $_GET['search'] ); // the search query
-			}
-
-			$field_id = ! empty( $_GET['field_id'] ) ? sanitize_text_field( $_GET['field_id'] ) : null;
-			if ( 'form__um_register_use_gdpr_content_id' === $field_id ) {
-				$predefined_ids   = array();
-				$predefined_pages = array_keys( UM()->config()->get( 'predefined_pages' ) );
-				foreach ( $predefined_pages as $slug ) {
-					$p_id = um_get_predefined_page_id( $slug );
-					if ( empty( $p_id ) ) {
-						continue;
-					}
-					$predefined_ids[] = $p_id;
-				}
-				$predefined_ids = array_unique( $predefined_ids );
-				if ( ! empty( $predefined_ids ) ) {
-					$query_args['post__not_in'] = $predefined_ids;
-				}
 			}
 
 			/**
@@ -87,8 +73,9 @@ class Pages {
 					$search_results->the_post();
 
 					// shorten the title a little
-					$title    = ( mb_strlen( $search_results->post->post_title ) > 50 ) ? mb_substr( $search_results->post->post_title, 0, 49 ) . '...' : $search_results->post->post_title;
-					$title    = sprintf( __( '%s (ID: %s)', 'ultimate-member' ), $title, $search_results->post->ID );
+					$title = ( mb_strlen( $search_results->post->post_title ) > 50 ) ? mb_substr( $search_results->post->post_title, 0, 49 ) . '...' : $search_results->post->post_title;
+					// translators: %1$s - post title, %2$s - post ID
+					$title    = sprintf( __( '%1$s (ID: %2$s)', 'ultimate-member' ), $title, $search_results->post->ID );
 					$return[] = array( $search_results->post->ID, $title ); // array( Post ID, Post Title )
 				}
 			}
@@ -100,6 +87,49 @@ class Pages {
 		}
 
 		wp_send_json( $return );
+	}
+
+	/**
+	 * Retrieves arguments for listing pages.
+	 *
+	 * @param array       $query_args The current query arguments.
+	 * @param string|null $field_id   The ID of the field.
+	 *
+	 * @return array The updated query arguments.
+	 */
+	public function get_pages_list_args( $query_args, $field_id = null ) {
+		$exclude_ids = ! empty( $query_args['post__not_in'] ) ? $query_args['post__not_in'] : array();
+
+		if ( 'form__um_register_use_gdpr_content_id' === $field_id ) {
+			$predefined_pages = array_keys( UM()->config()->get( 'predefined_pages' ) );
+			foreach ( $predefined_pages as $slug ) {
+				$p_id = um_get_predefined_page_id( $slug );
+				if ( empty( $p_id ) ) {
+					continue;
+				}
+				$exclude_ids[] = $p_id;
+			}
+
+			$um_pages = get_posts(
+				array(
+					'post_type'      => 'page',
+					'post_status'    => 'publish',
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+					's'              => '[ultimatemember',
+				)
+			);
+
+			if ( ! empty( $um_pages ) ) {
+				$exclude_ids = array_merge( $exclude_ids, $um_pages );
+			}
+		}
+
+		if ( ! empty( $exclude_ids ) ) {
+			$query_args['post__not_in'] = array_unique( $exclude_ids );
+		}
+
+		return $query_args;
 	}
 
 	/**
@@ -140,7 +170,7 @@ class Pages {
 			$directory_data = UM()->query()->post_data( $directory_id );
 
 			if ( isset( $directory_data['roles_can_search'] ) ) {
-				$directory_data['roles_can_search'] = maybe_unserialize( $directory_data['roles_can_search'] );
+				$directory_data['roles_can_search'] = um_maybe_unserialize( $directory_data['roles_can_search'] );
 			}
 
 			$show_search = empty( $directory_data['roles_can_search'] ) || ( ! empty( $priority_user_role ) && in_array( $priority_user_role, $directory_data['roles_can_search'], true ) );
