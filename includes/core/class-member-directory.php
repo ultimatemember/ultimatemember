@@ -749,7 +749,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 			if ( false === $default_value ) {
 				$default_filters = array();
 				if ( ! empty( $directory_data['search_filters'] ) ) {
-					$default_filters = maybe_unserialize( $directory_data['search_filters'] );
+					$default_filters = um_maybe_unserialize( $directory_data['search_filters'] );
 				}
 
 				if ( ! empty( $default_filters[ $filter ] ) && 'select' !== $this->filter_types[ $filter ] ) {
@@ -919,6 +919,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 
 							$custom_dropdown .= ' data-member-directory="yes"';
 							$custom_dropdown .= ' data-um-parent="' . esc_attr( $attrs['parent_dropdown_relationship'] ) . '"';
+							$custom_dropdown .= ' data-parent-nonce="' . esc_attr( wp_create_nonce( 'um-select-options' . $attrs['parent_dropdown_relationship'] ) ) . '"';
 
 							if ( isset( $_GET[ 'filter_' . $attrs['parent_dropdown_relationship'] . '_' . $unique_hash ] ) ) {
 								$_POST['parent_option_name'] = $attrs['parent_dropdown_relationship'];
@@ -1394,7 +1395,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 			}
 
 			$roles = um_user( 'can_view_roles' );
-			$roles = maybe_unserialize( $roles );
+			$roles = um_maybe_unserialize( $roles );
 
 			if ( UM()->roles()->um_user_can( 'can_view_all' ) && empty( $roles ) ) {
 				return;
@@ -1456,9 +1457,9 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 				//since WP4.4 use 'role__in' argument
 				if ( ! empty( $this->query_args['role__in'] ) ) {
 					$this->query_args['role__in'] = is_array( $this->query_args['role__in'] ) ? $this->query_args['role__in'] : array( $this->query_args['role__in'] );
-					$this->query_args['role__in'] = array_intersect( $this->query_args['role__in'], maybe_unserialize( $directory_data['roles'] ) );
+					$this->query_args['role__in'] = array_intersect( $this->query_args['role__in'], um_maybe_unserialize( $directory_data['roles'] ) );
 				} else {
-					$this->query_args['role__in'] = maybe_unserialize( $directory_data['roles'] );
+					$this->query_args['role__in'] = um_maybe_unserialize( $directory_data['roles'] );
 				}
 			}
 		}
@@ -1503,7 +1504,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 		 */
 		function show_only_these_users( $directory_data ) {
 			if ( ! empty( $directory_data['show_these_users'] ) ) {
-				$show_these_users = maybe_unserialize( $directory_data['show_these_users'] );
+				$show_these_users = um_maybe_unserialize( $directory_data['show_these_users'] );
 
 				if ( is_array( $show_these_users ) && ! empty( $show_these_users ) ) {
 
@@ -1531,7 +1532,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 		 */
 		function exclude_these_users( $directory_data ) {
 			if ( ! empty( $directory_data['exclude_these_users'] ) ) {
-				$exclude_these_users = maybe_unserialize( $directory_data['exclude_these_users'] );
+				$exclude_these_users = um_maybe_unserialize( $directory_data['exclude_these_users'] );
 
 				if ( is_array( $exclude_these_users ) && ! empty( $exclude_these_users ) ) {
 
@@ -1582,7 +1583,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 
 			$custom_sort = array();
 			if ( ! empty( $directory_data['sorting_fields'] ) ) {
-				$sorting_fields = maybe_unserialize( $directory_data['sorting_fields'] );
+				$sorting_fields = um_maybe_unserialize( $directory_data['sorting_fields'] );
 				foreach ( $sorting_fields as $field ) {
 					if ( is_array( $field ) ) {
 						$field_keys    = array_keys( $field );
@@ -1730,7 +1731,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 				if ( ! empty( $directory_data['sorting_fields'] ) ) {
 					// phpcs:ignore WordPress.Security.NonceVerification -- already verified here
 					$sorting        = sanitize_text_field( $_POST['sorting'] );
-					$sorting_fields = maybe_unserialize( $directory_data['sorting_fields'] );
+					$sorting_fields = um_maybe_unserialize( $directory_data['sorting_fields'] );
 
 					if ( ! empty( $sorting_fields ) && is_array( $sorting_fields ) ) {
 						foreach ( $sorting_fields as $field ) {
@@ -1930,7 +1931,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 			//filters
 			$filter_query = array();
 			if ( ! empty( $directory_data['search_fields'] ) ) {
-				$search_filters = maybe_unserialize( $directory_data['search_fields'] );
+				$search_filters = um_maybe_unserialize( $directory_data['search_fields'] );
 
 				if ( ! empty( $search_filters ) && is_array( $search_filters ) ) {
 					$filter_query = array_intersect_key( $_POST, array_flip( $search_filters ) );
@@ -2280,7 +2281,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 		public function default_filters( $directory_data ) {
 			$default_filters = array();
 			if ( ! empty( $directory_data['search_filters'] ) ) {
-				$default_filters = maybe_unserialize( $directory_data['search_filters'] );
+				$default_filters = um_maybe_unserialize( $directory_data['search_filters'] );
 			}
 
 			$gmt_offset = get_post_meta( $directory_data['form_id'], '_um_search_filters_gmt', true );
@@ -2767,13 +2768,48 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 
 			$description_key = UM()->profile()->get_show_bio_key( UM()->fields()->global_args );
 
+			$profile_forms = array();
+			if ( empty( UM()->fields()->set_id ) ) {
+				$profile_forms = get_posts(
+					array(
+						'post_type'      => 'um_form',
+						'meta_query'     => array(
+							array(
+								'key'   => '_um_mode',
+								'value' => 'profile',
+							),
+						),
+						'posts_per_page' => -1,
+						'fields'         => 'ids',
+					)
+				);
+			}
+
 			if ( ! empty( $directory_data['show_tagline'] ) && ! empty( $directory_data['tagline_fields'] ) ) {
-				$directory_data['tagline_fields'] = maybe_unserialize( $directory_data['tagline_fields'] );
+				$directory_data['tagline_fields'] = um_maybe_unserialize( $directory_data['tagline_fields'] );
 
 				if ( is_array( $directory_data['tagline_fields'] ) ) {
 					foreach ( $directory_data['tagline_fields'] as $key ) {
 						if ( ! $key || ! array_key_exists( $key, $user_fields ) ) {
 							continue;
+						}
+
+						if ( empty( UM()->fields()->set_id ) ) {
+							foreach ( $profile_forms as $form_id ) {
+								UM()->fields()->set_id   = $form_id;
+								UM()->fields()->set_mode = 'profile';
+								$field_data              = UM()->fields()->get_field( $key );
+								if ( ! um_can_view_field( $field_data ) ) {
+									UM()->fields()->set_id   = null;
+									UM()->fields()->set_mode = null;
+									continue 2;
+								}
+							}
+						} else {
+							$field_data = UM()->fields()->get_field( $key );
+							if ( ! um_can_view_field( $field_data ) ) {
+								continue;
+							}
 						}
 
 						if ( '_um_last_login' === $key ) {
@@ -2800,12 +2836,30 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 			if ( ! empty( $directory_data['show_userinfo'] ) ) {
 				if ( ! empty( $directory_data['reveal_fields'] ) ) {
 
-					$directory_data['reveal_fields'] = maybe_unserialize( $directory_data['reveal_fields'] );
+					$directory_data['reveal_fields'] = um_maybe_unserialize( $directory_data['reveal_fields'] );
 
 					if ( is_array( $directory_data['reveal_fields'] ) ) {
 						foreach ( $directory_data['reveal_fields'] as $key ) {
 							if ( ! $key || ! array_key_exists( $key, $user_fields ) ) {
 								continue;
+							}
+
+							if ( empty( UM()->fields()->set_id ) ) {
+								foreach ( $profile_forms as $form_id ) {
+									UM()->fields()->set_id   = $form_id;
+									UM()->fields()->set_mode = 'profile';
+									$field_data              = UM()->fields()->get_field( $key );
+									if ( ! um_can_view_field( $field_data ) ) {
+										UM()->fields()->set_id   = null;
+										UM()->fields()->set_mode = null;
+										continue 2;
+									}
+								}
+							} else {
+								$field_data = UM()->fields()->get_field( $key );
+								if ( ! um_can_view_field( $field_data ) ) {
+									continue;
+								}
 							}
 
 							if ( '_um_last_login' === $key ) {
@@ -3003,7 +3057,12 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 		 * Main Query function for getting members via AJAX
 		 */
 		public function ajax_get_members() {
-			UM()->check_ajax_nonce();
+			if ( empty( $_POST['directory_id'] ) ) {
+				wp_send_json_error( __( 'Wrong member directory data', 'ultimate-member' ) );
+			}
+			$unique_hash = sanitize_text_field( $_POST['directory_id'] );
+
+			check_ajax_referer( 'um-directory-' . $unique_hash );
 
 			if ( UM()->is_rate_limited( 'member_directory' ) ) {
 				wp_send_json_error( __( 'Too many requests', 'ultimate-member' ) );
@@ -3011,12 +3070,7 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 
 			global $wpdb;
 
-			if ( empty( $_POST['directory_id'] ) ) {
-				wp_send_json_error( __( 'Wrong member directory data', 'ultimate-member' ) );
-			}
-
-			$directory_id = $this->get_directory_by_hash( sanitize_key( $_POST['directory_id'] ) );
-
+			$directory_id = $this->get_directory_by_hash( $unique_hash );
 			if ( empty( $directory_id ) ) {
 				wp_send_json_error( __( 'Wrong member directory data', 'ultimate-member' ) );
 			}
@@ -3249,16 +3303,15 @@ if ( ! class_exists( 'um\core\Member_Directory' ) ) {
 			<?php
 		}
 
-
 		/**
 		 * AJAX handler - Get options for the member directory "Admin filtering"
 		 * @version 2.1.12
 		 */
-		function default_filter_settings() {
-			UM()->admin()->check_ajax_nonce();
+		public function default_filter_settings() {
+			check_ajax_referer( 'um_md_default_filters_settings' );
 
 			// we can't use function "sanitize_key" because it changes uppercase to lowercase
-			$filter_key = sanitize_text_field( $_REQUEST['key'] );
+			$filter_key   = sanitize_text_field( $_REQUEST['key'] );
 			$directory_id = absint( $_REQUEST['directory_id'] );
 
 			$html = $this->show_filter( $filter_key, array( 'form_id' => $directory_id ), false, true );
