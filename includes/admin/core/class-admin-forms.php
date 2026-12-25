@@ -140,6 +140,7 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 							'style' => array()
 						),
 					);
+					$arr_kses      = array_map( '_wp_add_global_attributes', $arr_kses );
 					$data['value'] = wp_kses( $data['value'], $arr_kses );
 				}
 			}
@@ -512,6 +513,13 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 			$html .= '<button type="button" class="button um-api-key-toggle" aria-label="' . $show_label . '" title="' . $show_label . '"><span class="dashicons dashicons-visibility"></span></button>';
 			$html .= '</span>';
 
+			// Warn up front when the secret can't be written to wp-config.php, so the site owner knows
+			// where it will end up before submitting it. Saving still works — the value falls back to
+			// `um_options` ({@see \um\admin\core\Admin_Settings::save_api_key_constants()}).
+			if ( ! UM()->admin()->wp_config()->is_writable() ) {
+				$html .= '<p class="description um-api-key-config-warning">' . esc_html__( 'Your wp-config.php file is not writable, so this key will be stored in the database instead of as a constant. It will work, but storing it in wp-config.php is more secure — after saving you will be shown the line to add by hand.', 'ultimate-member' ) . '</p>';
+			}
+
 			return $html;
 		}
 
@@ -627,14 +635,13 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 			$value      = $this->get_field_value( $field_data );
 			$value_attr = ' value="' . esc_attr( $value ) . '" ';
 
-			UM()->setup()->set_icons_options();
-			$um_icons_list = get_option( 'um_icons_list' );
+			$um_icons_list = UM()->setup()->get_icons_list();
 
 			$first_activation_date = get_option( 'um_first_activation_date', false );
 
 			// @todo new version
 			if ( empty( $first_activation_date ) || $first_activation_date >= 1716336000 || empty( $value ) || array_key_exists( $value, $um_icons_list ) ) {
-				$html .= '<select ' . $name_attr . ' ' . $id_attr . ' class="um-icon-select-field" data-placeholder="' . esc_attr__( 'Select Icon', 'ultimate-member' ) . '" ><option value="">' . esc_html__( 'Select Icon', 'ultimate-member' ) . '</option>';
+				$html .= '<select ' . $name_attr . ' ' . $id_attr . ' class="um-icon-select-field" data-nonce="' . esc_attr( wp_create_nonce( 'um_get_icons' ) ) . '" data-placeholder="' . esc_attr__( 'Select Icon', 'ultimate-member' ) . '" ><option value="">' . esc_html__( 'Select Icon', 'ultimate-member' ) . '</option>';
 				if ( ! empty( $value ) && array_key_exists( $value, $um_icons_list ) ) {
 					$html .= '<option ' . $value_attr . ' selected>' . esc_html( $um_icons_list[ $value ]['label'] ) . '</option>';
 				}
@@ -643,7 +650,7 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 				// Required modal scripts for proper functioning
 				UM()->admin()->enqueue()->load_modal();
 
-				$html .= '<select name="um_ui_icon_new" id="um_ui_icon_new" class="um-icon-select-field" data-placeholder="' . esc_attr__( 'Select Icon', 'ultimate-member' ) . '" ><option value="">' . esc_html__( 'Select Icon', 'ultimate-member' ) . '</option>';
+				$html .= '<select name="um_ui_icon_new" id="um_ui_icon_new" class="um-icon-select-field" data-nonce="' . esc_attr( wp_create_nonce( 'um_get_icons' ) ) . '" data-placeholder="' . esc_attr__( 'Select Icon', 'ultimate-member' ) . '" ><option value="">' . esc_html__( 'Select Icon', 'ultimate-member' ) . '</option>';
 				$html .= '</select>';
 
 				$html .= '<span class="um_admin_fonticon_wrapper"><span>' . esc_html__( 'The selected icon is using an outdated version. Please select the icon above to use latest version.', 'ultimate-member' ) . '</span>
@@ -689,7 +696,7 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 				$data = array_merge( $data, $field_data['data'] );
 			}
 
-			$data_attr = '';
+			$data_attr = ' data-nonce="' . esc_attr( wp_create_nonce( 'um_get_users_dropdown_list' ) ) . '"';
 			foreach ( $data as $key => $value ) {
 				$data_attr .= ' data-' . $key . '="' . esc_attr( $value ) . '" ';
 			}
@@ -1105,7 +1112,7 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 			$html = "<input type=\"hidden\" $id_attr_hidden $name_attr value=\"0\" " . disabled( ! empty( $field_data['disabled'] ), true, false ) . " />{$field_html}";
 
 			if ( ! empty( $field_data['upgrade_cb'] ) ) {
-				$html .= '<div class="um-same-page-update-wrapper um-same-page-update-' . esc_attr( $field_data['upgrade_cb'] ) . '"><div class="um-same-page-update-description">' . $field_data['upgrade_description'] . '</div><input type="button" data-upgrade_cb="' . $field_data['upgrade_cb'] . '" class="button button-primary um-admin-form-same-page-update" value="' . esc_attr__( 'Run', 'ultimate-member' ) . '"/>
+				$html .= '<div class="um-same-page-update-wrapper um-same-page-update-' . esc_attr( $field_data['upgrade_cb'] ) . '"><div class="um-same-page-update-description">' . $field_data['upgrade_description'] . '</div><input type="button" data-upgrade_cb="' . esc_attr( $field_data['upgrade_cb'] ) . '" class="button button-primary um-admin-form-same-page-update" data-nonce="' . esc_attr( wp_create_nonce( 'um_same_page_update' . $field_data['upgrade_cb'] ) ) . '" value="' . esc_attr__( 'Run', 'ultimate-member' ) . '"/>
 					<div class="upgrade_log"></div></div>';
 			}
 
@@ -1203,7 +1210,7 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 				$data['placeholder'] = $field_data['placeholder'];
 			}
 
-			$data_attr = '';
+			$data_attr = ' data-nonce="' . esc_attr( wp_create_nonce( 'um_page_select' . $id ) ) . '"';
 			foreach ( $data as $key => $value ) {
 				$data_attr .= ' data-' . $key . '="' . esc_attr( $value ) . '" ';
 			}
@@ -1642,7 +1649,7 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 				'field_id' => $field_data['id']
 			);
 
-			$data_attr = '';
+			$data_attr = ' data-nonce="' . esc_attr( wp_create_nonce( 'um-ajax-button-' . $field_data['id'] ) ) . '"';
 			foreach ( $data as $key => $value ) {
 				$data_attr .= ' data-' . $key . '="' . esc_attr( $value ) . '" ';
 			}
@@ -1693,7 +1700,7 @@ if ( ! class_exists( 'um\admin\core\Admin_Forms' ) ) {
 				'member_directory'  => $post->ID
 			);
 
-			$data_attr = '';
+			$data_attr = ' data-nonce="' . esc_attr( wp_create_nonce( 'um_md_default_filters_settings' ) ) . '"';
 			foreach ( $data as $key => $value ) {
 				$data_attr .= ' data-' . $key . '="' . esc_attr( $value ) . '" ';
 			}
